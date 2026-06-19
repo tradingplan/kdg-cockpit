@@ -1,36 +1,206 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KDG Labs Cockpit
 
-## Getting Started
+> Cockpit centralizado para gestão de projetos, clientes e conteúdo — substituindo planilhas dispersas, pastas soltas e anotações inseguras por uma única interface integrada.
 
-First, run the development server:
+---
 
+## ✨ Funcionalidades
+
+### 🏠 Dashboard
+- KPIs em tempo real: projetos ativos, pessoas cadastradas, biblioteca de prompts e pagamentos vencidos
+- Lista dos projetos mais recentes com indicador de cor e frequência de pagamento
+- Próximos vencimentos ordenados por data
+
+### 📁 Projetos
+Cada projeto representa um cliente ou projeto pessoal com:
+- Nome, slug único, descrição, status (`ativo` / `pausado` / `arquivado`)
+- Cor e logo para identificação visual rápida
+- Dados do cliente (nome e endereço)
+- Configuração financeira: periodicidade (`diário / semanal / mensal / anual / único`), valor, dia de vencimento e próxima data
+
+**Sub-abas por projeto:**
+| Aba | Descrição |
+|-----|-----------|
+| Visão geral | Dados gerais e responsável |
+| Credenciais | Logins/senhas/URLs criptografados com AES-256-GCM |
+| Links | Atalhos para Drive, Canva, IAs, deploy, repo etc. |
+| Pessoas | Membros vinculados ao projeto |
+| Prompts | Biblioteca de prompts filtrada por projeto |
+| Calendário | Eventos de conteúdo do projeto |
+| Pagamentos | Histórico e próximos pagamentos |
+
+### 👥 Pessoas
+- CRUD completo de contatos e colaboradores
+- Campos: nome, email, telefone, cargo/papel, notas, avatar
+- Busca por nome ou email
+- Visualização dos projetos vinculados a cada pessoa
+
+### 📝 Biblioteca de Prompts
+- Título, corpo (Markdown), tags e modelo-alvo (GPT-4o, Claude, Gemini…)
+- Filtro por projeto via tabela de junção `ProjectPrompt`
+- Busca full-text por título e tags
+- Duplicar prompt (cria cópia desvinculada)
+- Vincular/desvincular prompt de projetos
+
+### 📅 Calendário de Conteúdo
+- Visualização mensal (grid) e em lista
+- Plataformas: Instagram, YouTube, Blog, LinkedIn, TikTok
+- Status: `ideia → rascunho → agendado → publicado`
+- URL de publicação por evento
+- **Sync bidirecional com Google Calendar** via Google Calendar API
+
+### 💳 Pagamentos
+- Listagem com filtro por projeto e status
+- Alertas visuais para pagamentos vencidos
+- Marcar como pago com um clique
+- Geração automática da próxima parcela para pagamentos recorrentes
+
+### ⚙️ Configurações
+- Conectar/desconectar Google Calendar (OAuth flow)
+- Visualizar email logado e fazer logout
+
+---
+
+## 🛠 Stack
+
+| Camada | Tecnologia |
+|--------|-----------|
+| Framework | [Next.js 16](https://nextjs.org) (App Router + Turbopack) |
+| Linguagem | TypeScript 5 |
+| Autenticação | [NextAuth v5](https://authjs.dev) — Google OAuth, single-user |
+| ORM | [Prisma 7](https://www.prisma.io) + better-sqlite3 |
+| Banco (dev) | SQLite (arquivo local) |
+| Banco (prod) | PostgreSQL via Neon |
+| UI | [shadcn/ui](https://ui.shadcn.com) + Tailwind CSS v4 |
+| Formulários | React Hook Form + Zod |
+| Calendário | Google Calendar API (`@googleapis/calendar`) |
+| Segurança | Credenciais criptografadas AES-256-GCM |
+| Deploy | Vercel |
+
+---
+
+## 🚀 Instalação e uso
+
+### Pré-requisitos
+- Node.js 20+
+- Uma conta Google com projeto no [Google Cloud Console](https://console.cloud.google.com)
+
+### 1. Clone o repositório
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <url-do-repo>
+cd kdg_labs
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Instale as dependências
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Configure as variáveis de ambiente
+```bash
+cp .env.example .env
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Edite o `.env` com seus valores:
 
-## Learn More
+```env
+DATABASE_URL="file:./prisma/dev.db"
 
-To learn more about Next.js, take a look at the following resources:
+# NextAuth — gere com: openssl rand -base64 32
+AUTH_SECRET="seu-secret-aqui"
+AUTH_URL="http://localhost:3000"
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Email do único usuário autorizado
+ALLOWED_EMAIL="seu@email.com"
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Google OAuth (NextAuth) — console.cloud.google.com
+AUTH_GOOGLE_ID="seu-client-id.apps.googleusercontent.com"
+AUTH_GOOGLE_SECRET="GOCSPX-..."
 
-## Deploy on Vercel
+# Google Calendar API (server-side)
+GOOGLE_CLIENT_ID="seu-client-id.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="GOCSPX-..."
+GOOGLE_REDIRECT_URI="http://localhost:3000/api/auth/gcal/callback"
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Chave de criptografia AES-256 (32 bytes hex)
+# Gere com: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+ENCRYPTION_KEY="sua-chave-hex-de-64-caracteres"
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 4. Configure o Google OAuth
+
+No [Google Cloud Console](https://console.cloud.google.com/apis/credentials):
+
+1. Crie uma credencial OAuth 2.0 do tipo **Aplicativo da Web**
+2. Adicione as **URIs de redirecionamento autorizados**:
+   ```
+   http://localhost:3000/api/auth/callback/google
+   http://localhost:3000/api/auth/gcal/callback
+   ```
+3. Em **Tela de Consentimento OAuth → Usuários de teste**, adicione seu email
+4. Ative a **Google Calendar API** na biblioteca de APIs
+
+### 5. Inicialize o banco de dados
+```bash
+npx prisma migrate dev
+```
+
+### 6. Rode o servidor de desenvolvimento
+```bash
+npm run dev
+```
+
+Acesse [http://localhost:3000](http://localhost:3000).
+
+---
+
+## 📐 Arquitetura
+
+```
+src/
+├── app/
+│   ├── api/auth/          # Handlers NextAuth + Google Calendar OAuth
+│   ├── dashboard/         # Página principal com KPIs
+│   ├── login/             # Tela de login com Google
+│   └── layout.tsx
+├── components/
+│   └── ui/                # Componentes shadcn/ui
+└── lib/
+    ├── auth.ts            # Configuração NextAuth (provider Google)
+    ├── auth.config.ts     # Config edge-compatible (middleware)
+    ├── crypto.ts          # Criptografia AES-256-GCM das credenciais
+    ├── db.ts              # Cliente Prisma singleton
+    └── utils.ts           # Utilitários gerais
+
+prisma/
+├── schema.prisma          # Modelos: User, Project, Person, Prompt,
+│                          #          CalendarEvent, Payment, Credential…
+└── migrations/
+```
+
+---
+
+## 🔒 Segurança
+
+- **Single-user**: somente o email definido em `ALLOWED_EMAIL` consegue fazer login
+- **Credenciais criptografadas**: senhas/tokens de projetos são armazenados com AES-256-GCM. A chave nunca vai ao banco
+- **Tokens Google**: refresh tokens do Google Calendar armazenados via PrismaAdapter (tabela `Account`)
+- **HTTPS obrigatório em produção**
+
+---
+
+## 🗺 Roadmap
+
+| Fase | Status | Entregas |
+|------|--------|----------|
+| **MVP** | ✅ | Auth, Projetos (CRUD + sub-abas), Pessoas, Dashboard |
+| **v1.1** | 🔜 | Prompts — biblioteca global, filtro, duplicar |
+| **v1.2** | 🔜 | Calendário de conteúdo + sync Google Calendar |
+| **v1.3** | 🔜 | Pagamentos — tracking + alertas |
+| **v1.4** | 🔜 | Configurações, deploy Vercel + Postgres |
+
+---
+
+## 📄 Licença
+
+Uso pessoal. Todos os direitos reservados.
