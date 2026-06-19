@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─── Auth (NextAuth v5) ───────────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ─── People ──────────────────────────────────────────────────────────────────
+
+model Person {
+  id        String          @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  role      String?
+  notes     String?
+  avatarUrl String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  projects  ProjectMember[]
+}
+
+// ─── Projects ────────────────────────────────────────────────────────────────
+
+model Project {
+  id          String          @id @default(cuid())
+  name        String
+  slug        String          @unique
+  description String?
+  status      String          @default("active")
+  color       String          @default("#6366f1")
+  logoUrl     String?
+  clientName  String?
+  address     String?
+  paymentFreq String?
+  paymentAmt  Float?
+  paymentDay  Int?
+  nextPayment DateTime?
+  gcalId      String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  members     ProjectMember[]
+  credentials Credential[]
+  links       ProjectLink[]
+  prompts     ProjectPrompt[]
+  events      CalendarEvent[]
+  payments    Payment[]
+}
+
+model ProjectMember {
+  projectId String
+  personId  String
+  role      String   @default("member")
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, personId])
+}
+
+// ─── Credentials (encrypted) ─────────────────────────────────────────────────
+
+model Credential {
+  id          String   @id @default(cuid())
+  projectId   String
+  label       String
+  username    String?
+  passwordEnc String
+  url         String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// ─── Links ───────────────────────────────────────────────────────────────────
+
+model ProjectLink {
+  id        String   @id @default(cuid())
+  projectId String
+  label     String
+  url       String
+  icon      String?
+  category  String   @default("other")
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// ─── Prompts ─────────────────────────────────────────────────────────────────
+
+model Prompt {
+  id        String          @id @default(cuid())
+  title     String
+  body      String
+  tags      String          @default("[]")
+  model     String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  projects  ProjectPrompt[]
+}
+
+model ProjectPrompt {
+  projectId String
+  promptId  String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  prompt    Prompt  @relation(fields: [promptId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, promptId])
+}
+
+// ─── Content Calendar ────────────────────────────────────────────────────────
+
+model CalendarEvent {
+  id          String    @id @default(cuid())
+  projectId   String
+  gcalEventId String?
+  title       String
+  description String?
+  platform    String?
+  status      String    @default("idea")
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  contentUrl  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// ─── Payments ────────────────────────────────────────────────────────────────
+
+model Payment {
+  id        String    @id @default(cuid())
+  projectId String
+  amount    Float
+  currency  String    @default("BRL")
+  dueDate   DateTime
+  paidAt    DateTime?
+  status    String    @default("pending")
+  notes     String?
+  createdAt DateTime  @default(now())
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
