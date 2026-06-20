@@ -1,0 +1,13 @@
+PROJETO NO GITHUB
+Github remote:
+https://github.com/tradingplan/kdg-labs-cockpit.git
+Com user:
+https://tradingplan@github.com/tradingplan/kdg-labs-cockpit.git
+github token:
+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
+
+VERCEL
+
+
+
+

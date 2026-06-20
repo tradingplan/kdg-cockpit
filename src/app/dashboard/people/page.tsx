@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { PersonFormDialog } from "@/components/people/person-form-dialog";
+import { CSVImportDialog } from "@/components/people/csv-import-dialog";
 import { PersonActions } from "@/components/people/person-actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,10 @@ export default async function PeoplePage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Pessoas</h1>
-        <PersonFormDialog />
+        <div className="flex items-center gap-2">
+          <CSVImportDialog />
+          <PersonFormDialog />
+        </div>
       </div>
 
       {people.length === 0 && (
