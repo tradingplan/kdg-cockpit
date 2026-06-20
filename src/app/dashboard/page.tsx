@@ -1,16 +1,23 @@
 import { prisma } from "@/lib/db";
-import type { Prisma } from "@prisma/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FolderKanban, Users, BookMarked, CreditCard } from "lucide-react";
 
-type RecentProject = Prisma.ProjectGetPayload<{
-  include: { members: { include: { person: true } } };
-}>;
+type RecentProject = {
+  id: string;
+  name: string;
+  color: string;
+  paymentFreq: string | null;
+  members: { person: { id: string; name: string } }[];
+};
 
-type UpcomingPayment = Prisma.PaymentGetPayload<{
-  include: { project: true };
-}>;
+type UpcomingPayment = {
+  id: string;
+  amount: number;
+  currency: string;
+  dueDate: Date;
+  project: { id: string; name: string };
+};
 
 export default async function DashboardPage() {
   const [projects, people, prompts, overdue] = await Promise.all([
