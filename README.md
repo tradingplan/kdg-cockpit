@@ -129,16 +129,9 @@ ENCRYPTION_KEY="sua-chave-hex-de-64-caracteres"
 
 ### 4. Configure o Google OAuth
 
-No [Google Cloud Console](https://console.cloud.google.com/apis/credentials):
-
-1. Crie uma credencial OAuth 2.0 do tipo **Aplicativo da Web**
-2. Adicione as **URIs de redirecionamento autorizados**:
-   ```
-   http://localhost:3000/api/auth/callback/google
-   http://localhost:3000/api/auth/gcal/callback
-   ```
-3. Em **Tela de Consentimento OAuth → Usuários de teste**, adicione seu email
-4. Ative a **Google Calendar API** na biblioteca de APIs
+Para um passo a passo completo sobre como configurar o Google OAuth no painel do desenvolvedor do Google Cloud, cadastrar e-mails de teste, habilitar a API e realizar a verificação formal do aplicativo, consulte a nossa documentação dedicada:
+* **[Guia de Configuração do Google OAuth](docs/google-oauth-setup.md)**
+* **[Guia de Verificação OAuth no Google](docs/google-verification.md)**
 
 ### 5. Inicialize o banco de dados
 ```bash
@@ -194,10 +187,53 @@ prisma/
 | Fase | Status | Entregas |
 |------|--------|----------|
 | **MVP** | ✅ | Auth, Projetos (CRUD + sub-abas), Pessoas, Dashboard |
-| **v1.1** | 🔜 | Prompts — biblioteca global, filtro, duplicar |
-| **v1.2** | 🔜 | Calendário de conteúdo + sync Google Calendar |
-| **v1.3** | 🔜 | Pagamentos — tracking + alertas |
-| **v1.4** | 🔜 | Configurações, deploy Vercel + Postgres |
+| **v1.1** | ✅ | Prompts — biblioteca global, filtro, duplicar, relacionamento de projetos |
+| **v1.2** | ✅ | Calendário de conteúdo — visualização em grade, sync Google Calendar |
+| **v1.3** | ✅ | Pagamentos — tracking, alertas, geração automática de recorrentes |
+| **v1.4** | ✅ | Configurações — desconexão do Google Calendar, deploy Vercel + Postgres |
+
+---
+
+## 🚀 Como fazer Deploy (Vercel + Neon Postgres)
+
+Siga este passo a passo para colocar o Cockpit em produção:
+
+### 1. Preparar o Banco de Dados (Neon Postgres)
+1. Crie uma conta e um projeto no [Neon.tech](https://neon.tech).
+2. Obtenha a string de conexão do banco de dados (ex: `postgresql://...`).
+
+### 2. Configurar o Schema do Prisma
+Antes de commitar ou fazer build para produção, mude o driver de banco no arquivo [schema.prisma](file:///d:/projects/kdg_labs/prisma/schema.prisma):
+```prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+```
+
+### 3. Configurar Variáveis de Ambiente no Vercel
+No painel da Vercel, nas configurações do projeto, adicione todas as variáveis do seu arquivo `.env`:
+* `DATABASE_URL`: A URL do Postgres obtida no Neon.
+* `AUTH_SECRET`: Segredo de autenticação (`openssl rand -base64 32`).
+* `AUTH_URL`: URL oficial em produção (ex: `https://seu-cockpit.vercel.app`).
+* `ALLOWED_EMAIL`: O seu e-mail Google para restringir o acesso apenas a você.
+* `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`: Credenciais Google OAuth para login.
+* `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: Credenciais do Google Calendar.
+* `ENCRYPTION_KEY`: Chave de criptografia AES-256 (64 caracteres hexadecimais).
+
+### 4. Configurar as URIs no Google Cloud Console
+No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), adicione as URIs de produção autorizadas nas suas credenciais OAuth:
+* **Origens JavaScript autorizadas:**
+  `https://seu-cockpit.vercel.app`
+* **URIs de redirecionamento autorizados:**
+  `https://seu-cockpit.vercel.app/api/auth/callback/google`
+  `https://seu-cockpit.vercel.app/api/auth/gcal/callback`
+
+### 5. Comando de Build no Vercel
+Para garantir que as migrations de banco rodem em produção automaticamente ao fazer deploy, você pode configurar o comando de build na Vercel como:
+```bash
+prisma generate && prisma migrate deploy && next build
+```
 
 ---
 

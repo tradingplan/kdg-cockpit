@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { encrypt, decrypt } from "@/lib/crypto";
+
+const schema = z.object({
+  label: z.string().min(1),
+  username: z.string().optional(),
+  password: z.string().min(1),
+  url: z.string().url().optional().or(z.literal("")),
+  notes: z.string().optional(),
+});
+
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const creds = await prisma.credential.findMany({ where: { projectId: id }, orderBy: { label: "asc" } });
+  return NextResponse.json(
+    creds.map((c) => ({ ...c, password: decrypt(c.passwordEnc), passwordEnc: undefined }))
+  );
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const body = await req.json();
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
+
+  const { password, ...rest } = parsed.data;
+  const cred = await prisma.credential.create({
+    data: { ...rest, projectId: id, passwordEnc: encrypt(password) },
+  });
+  return NextResponse.json({ ...cred, password, passwordEnc: undefined }, { status: 201 });
+}

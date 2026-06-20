@@ -24,7 +24,7 @@ export default async function DashboardPage() {
     prisma.project.count({ where: { status: "active" } }),
     prisma.person.count(),
     prisma.prompt.count(),
-    prisma.payment.count({ where: { status: "overdue" } }),
+    prisma.payment.count({ where: { status: "pending", dueDate: { lt: new Date() } } }),
   ]);
 
   const recentProjects = await prisma.project.findMany({

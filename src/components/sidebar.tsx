@@ -13,14 +13,16 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { ThemeToggle } from "@/components/theme-toggle";
+
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/projects", label: "Projetos", icon: FolderKanban },
-  { href: "/people", label: "Pessoas", icon: Users },
-  { href: "/prompts", label: "Prompts", icon: BookMarked },
-  { href: "/calendar", label: "Calendário", icon: CalendarDays },
-  { href: "/payments", label: "Pagamentos", icon: CreditCard },
-  { href: "/settings", label: "Config", icon: Settings },
+  { href: "/dashboard/projects", label: "Projetos", icon: FolderKanban },
+  { href: "/dashboard/people", label: "Pessoas", icon: Users },
+  { href: "/dashboard/prompts", label: "Prompts", icon: BookMarked },
+  { href: "/dashboard/calendar", label: "Calendário", icon: CalendarDays },
+  { href: "/dashboard/payments", label: "Pagamentos", icon: CreditCard },
+  { href: "/dashboard/settings", label: "Config", icon: Settings },
 ];
 
 export function Sidebar() {
@@ -49,6 +51,10 @@ export function Sidebar() {
           </Link>
         ))}
       </nav>
+      <div className="p-3 border-t flex justify-between items-center bg-card">
+        <span className="text-xs text-muted-foreground font-medium">Tema</span>
+        <ThemeToggle />
+      </div>
     </aside>
   );
 }
