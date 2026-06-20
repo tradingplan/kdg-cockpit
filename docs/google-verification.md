@@ -61,3 +61,16 @@ Como parte do processo de revisão de escopos sensíveis, o Google exige o envio
 1. Conclua o formulário de solicitação de verificação anexando o link do vídeo.
 2. A equipe do Google enviará uma notificação por e-mail (para o e-mail cadastrado como contato do desenvolvedor) em um prazo de **3 a 7 dias úteis**.
 3. Responda prontamente a quaisquer questionamentos ou pedidos de ajuste enviados pela equipe do Google para evitar o cancelamento da solicitação.
+
+## Prazo para Verificação do App
+**Não existe nenhum prazo.** Você pode fazer uso pessoal do aplicativo em modo de teste indefinidamente sem precisar verificá-lo com o Google.
+
+Aqui estão os detalhes importantes sobre o funcionamento do modo de teste sem verificação:
+
+1. **Sem Expiração do Status**: O Google Cloud Console não impõe um prazo limite para que você publique ou verifique o aplicativo. Ele pode permanecer no status "Testing" (Em testes) para sempre.
+2. **Aviso Ocasional**: A única "desvantagem" é a tela de aviso de segurança ("Este app não foi verificado...") que aparece apenas no primeiro login da conta, a qual você pode pular clicando em **Avançado > Ir para [Nome do App]**.
+3. **Validade dos Tokens**: O fluxo de sincronização do Google Calendar continuará funcionando normalmente por tempo indeterminado. O refresh token (que o app usa para renovar o acesso em segundo plano) não expira sozinho, a menos que:
+    - Você remova as permissões do aplicativo diretamente na página de segurança da sua Conta Google.
+    - Você altere a senha da sua conta do Google (isso revoga os tokens antigos por segurança).
+    - O aplicativo fique totalmente sem uso por mais de 6 meses (caso em que o token pode ser invalidado, exigindo apenas que você faça login novamente pelo painel para renová-lo).
+Portanto, para o seu uso pessoal, **manter o app em modo de teste é a solução definitiva e livre de burocracias**.
