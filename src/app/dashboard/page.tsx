@@ -1,7 +1,16 @@
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FolderKanban, Users, BookMarked, CreditCard } from "lucide-react";
+
+type RecentProject = Prisma.ProjectGetPayload<{
+  include: { members: { include: { person: true } } };
+}>;
+
+type UpcomingPayment = Prisma.PaymentGetPayload<{
+  include: { project: true };
+}>;
 
 export default async function DashboardPage() {
   const [projects, people, prompts, overdue] = await Promise.all([
@@ -59,7 +68,7 @@ export default async function DashboardPage() {
             {recentProjects.length === 0 && (
               <p className="text-sm text-muted-foreground">Nenhum projeto ainda.</p>
             )}
-            {recentProjects.map((p) => (
+            {recentProjects.map((p: RecentProject) => (
               <div key={p.id} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span
@@ -83,7 +92,7 @@ export default async function DashboardPage() {
             {upcoming.length === 0 && (
               <p className="text-sm text-muted-foreground">Nenhum pagamento pendente.</p>
             )}
-            {upcoming.map((pay) => (
+            {upcoming.map((pay: UpcomingPayment) => (
               <div key={pay.id} className="flex items-center justify-between">
                 <span className="text-sm">{pay.project.name}</span>
                 <div className="flex items-center gap-2">
