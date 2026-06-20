@@ -98,3 +98,27 @@ npx prisma studio
 * **Parar o banco (sem perder dados):** `docker compose down`
 * **Parar o banco e limpar os volumes (apaga os dados locais):** `docker compose down -v`
 * **Ver os logs do banco:** `docker compose logs -f`
+
+---
+
+## 📤 Exportando Dados Locais para Produção (Neon Cloud)
+
+Como o banco local e o de produção agora compartilham do mesmo provedor (PostgreSQL), você pode transferir os dados criados localmente para a produção de forma direta.
+
+### Opção A: Usando Ferramentas Visuais (Recomendado)
+Clientes de banco de dados como **DBeaver**, **TablePlus** ou **pgAdmin** simplificam o processo:
+1. Conecte-se ao banco de dados local (`localhost:5432`).
+2. Conecte-se ao banco de dados de produção do Neon Cloud.
+3. Clique com o botão direito nas tabelas que possuem os dados desejados e selecione a ferramenta de exportação de dados (geralmente gerando um arquivo `.sql` ou `.csv`).
+4. Execute o arquivo resultante no banco de produção do Neon Cloud.
+
+### Opção B: Via Linha de Comando (`pg_dump`)
+1. **Gere o dump apenas com os dados locais:**
+   ```powershell
+   docker exec -t kdg-labs-postgres pg_dump -U postgres -d kdg_labs --data-only > dados_locais.sql
+   ```
+2. **Restaure o dump no banco do Neon Cloud:**
+   ```powershell
+   psql "SUA_URL_CONEXÃO_NEON" -f dados_locais.sql
+   ```
+
