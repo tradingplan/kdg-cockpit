@@ -5,6 +5,10 @@ import { Pool } from "pg";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+if (globalForPrisma.prisma && (!("tool" in (globalForPrisma.prisma as any)) || !("systemSetting" in (globalForPrisma.prisma as any)))) {
+  delete globalForPrisma.prisma;
+}
+
 function createPrismaClient(): PrismaClient {
   const connectionString = process.env.DATABASE_URL;
   const pool = new Pool({ connectionString });

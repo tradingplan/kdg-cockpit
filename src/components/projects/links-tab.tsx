@@ -16,7 +16,16 @@ type ProjectLink = { id: string; label: string; url: string; category: string; i
 
 const schema = z.object({
   label: z.string().min(1, "Obrigatório"),
-  url: z.string().url("URL inválido"),
+  url: z.preprocess(
+    (val) => {
+      if (typeof val !== "string") return val;
+      const trimmed = val.trim();
+      if (trimmed === "") return "";
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://${trimmed}`;
+    },
+    z.string().url("URL inválido")
+  ),
   category: z.string(),
 });
 type FormData = z.infer<typeof schema>;

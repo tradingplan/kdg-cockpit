@@ -7,7 +7,16 @@ const schema = z.object({
   label: z.string().min(1).optional(),
   username: z.string().optional().nullable(),
   password: z.string().optional(),
-  url: z.string().url().optional().or(z.literal("")).nullable(),
+  url: z.preprocess(
+    (val) => {
+      if (typeof val !== "string") return val;
+      const trimmed = val.trim();
+      if (trimmed === "") return "";
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://${trimmed}`;
+    },
+    z.string().url().optional().or(z.literal("")).nullable()
+  ),
   notes: z.string().optional().nullable(),
 });
 

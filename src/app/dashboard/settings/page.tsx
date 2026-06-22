@@ -2,23 +2,37 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { GCalConnectButton } from "@/components/settings/gcal-connect-button";
 import { Badge } from "@/components/ui/badge";
+import { CompanyNameForm } from "@/components/settings/company-name-form";
 
 export default async function SettingsPage() {
   const session = await auth();
   const userId = session?.user?.id;
 
-  const gcalAccount = userId
-    ? await prisma.account.findFirst({
-        where: { userId, provider: "google" },
-        select: { access_token: true, scope: true },
-      })
-    : null;
+  const [gcalAccount, companyNameSetting] = await Promise.all([
+    userId
+      ? prisma.account.findFirst({
+          where: { userId, provider: "google" },
+          select: { access_token: true, scope: true },
+        })
+      : null,
+    prisma.systemSetting.findUnique({
+      where: { key: "companyName" },
+    }),
+  ]);
 
   const hasGcal = !!(gcalAccount?.access_token && gcalAccount?.scope?.includes("calendar"));
+  const companyName = companyNameSetting?.value ?? "KDG Labs";
 
   return (
     <div className="space-y-8 max-w-lg">
       <h1 className="text-2xl font-bold">Configurações</h1>
+
+      <section className="space-y-4">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Empresa</h2>
+        <div className="rounded-lg border p-4">
+          <CompanyNameForm initialValue={companyName} />
+        </div>
+      </section>
 
       <section className="space-y-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Conta</h2>
@@ -56,3 +70,4 @@ export default async function SettingsPage() {
     </div>
   );
 }
+

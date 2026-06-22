@@ -21,8 +21,14 @@ const schema = z.object({
   clientName: z.string().optional(),
   status: z.string(),
   paymentFreq: z.string().optional(),
-  paymentAmt: z.number().optional(),
-  paymentDay: z.number().int().min(1).max(31).optional(),
+  paymentAmt: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined || (typeof val === "number" && isNaN(val)) ? undefined : Number(val)),
+    z.number().optional()
+  ),
+  paymentDay: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined || (typeof val === "number" && isNaN(val)) ? undefined : Number(val)),
+    z.number().int().min(1).max(31).optional()
+  ),
   gcalId: z.string().optional().nullable(),
 });
 
@@ -173,11 +179,13 @@ export function ProjectFormDialog({ project, trigger }: Props) {
               <div className="space-y-1">
                 <Label>Valor (R$)</Label>
                 <Input type="number" step="0.01" {...register("paymentAmt")} placeholder="0.00" />
+                {errors.paymentAmt && <p className="text-xs text-destructive">{errors.paymentAmt.message}</p>}
               </div>
 
               <div className="space-y-1">
                 <Label>Dia do pagamento</Label>
                 <Input type="number" min={1} max={31} {...register("paymentDay")} placeholder="1-31" />
+                {errors.paymentDay && <p className="text-xs text-destructive">{errors.paymentDay.message}</p>}
               </div>
 
               <div className="col-span-2 space-y-1">

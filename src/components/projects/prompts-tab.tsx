@@ -270,8 +270,15 @@ export function PromptsTab({
                 <div className="space-y-3">
                   <div className="space-y-1">
                     <Label>Prompt Existente</Label>
-                    <Select onValueChange={(v: string | null) => setLinkPromptId(v ?? "")}>
-                      <SelectTrigger><SelectValue placeholder="Selecionar prompt..." /></SelectTrigger>
+                    <Select value={linkPromptId} onValueChange={(v: string | null) => setLinkPromptId(v ?? "")}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecionar prompt...">
+                          {(() => {
+                            const found = allPrompts.find((p) => p.id === linkPromptId);
+                            return found ? `${found.title}${found.model ? ` (${found.model})` : ""}` : undefined;
+                          })()}
+                        </SelectValue>
+                      </SelectTrigger>
                       <SelectContent>
                         {availableToLink.map((p) => (
                           <SelectItem key={p.id} value={p.id}>{p.title} {p.model ? `(${p.model})` : ""}</SelectItem>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useConfirm } from "@/components/providers/confirm-provider";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -56,6 +56,22 @@ function PromptDialog({
         }
       : { projectIds: [] },
   });
+
+  useEffect(() => {
+    if (open) {
+      reset(
+        prompt
+          ? {
+              title: prompt.title,
+              body: prompt.body,
+              tagsRaw: prompt.tags.join(", "),
+              model: prompt.model ?? "",
+              projectIds: prompt.projects.map((p) => p.id),
+            }
+          : { title: "", body: "", tagsRaw: "", model: "", projectIds: [] }
+      );
+    }
+  }, [open, prompt, reset]);
 
   async function onSubmit(data: FormData) {
     setLoading(true);

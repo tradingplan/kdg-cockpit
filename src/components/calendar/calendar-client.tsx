@@ -41,7 +41,16 @@ const schema = z.object({
   platform: z.string().optional(),
   status: z.enum(["idea", "draft", "scheduled", "published"]),
   scheduledAt: z.string().optional(),
-  contentUrl: z.string().url("URL inválida").or(z.literal("")).optional(),
+  contentUrl: z.preprocess(
+    (val) => {
+      if (typeof val !== "string") return val;
+      const trimmed = val.trim();
+      if (trimmed === "") return "";
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://${trimmed}`;
+    },
+    z.string().url("URL inválida").or(z.literal("")).optional()
+  ),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -68,7 +77,7 @@ function EventDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
     defaultValues: event
       ? {
@@ -87,6 +96,10 @@ function EventDialog({
           contentUrl: "",
         },
   });
+
+  const projectId = watch("projectId");
+  const platform = watch("platform");
+  const status = watch("status");
 
   React.useEffect(() => {
     if (open) {
@@ -154,8 +167,12 @@ function EventDialog({
             {!event && (
               <div className="space-y-1">
                 <Label>Projeto *</Label>
-                <Select onValueChange={(v: string | null) => setValue("projectId", v ?? "")}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar projeto..." /></SelectTrigger>
+                <Select value={projectId} onValueChange={(v: string | null) => setValue("projectId", v ?? "")}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecionar projeto...">
+                      {projects.find((p) => p.id === projectId)?.name}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                   </SelectContent>
@@ -175,8 +192,12 @@ function EventDialog({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label>Plataforma</Label>
-                <Select defaultValue={event?.platform ?? ""} onValueChange={(v) => setValue("platform", v ?? undefined)}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                <Select value={platform || ""} onValueChange={(v) => setValue("platform", v || undefined)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecionar...">
+                      {platform}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     {PLATFORMS.map((pl) => <SelectItem key={pl} value={pl}>{pl}</SelectItem>)}
                   </SelectContent>
@@ -184,8 +205,15 @@ function EventDialog({
               </div>
               <div className="space-y-1">
                 <Label>Estado</Label>
-                <Select defaultValue={event?.status ?? "idea"} onValueChange={(v) => setValue("status", (v ?? "idea") as FormData["status"])}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select value={status} onValueChange={(v) => setValue("status", (v ?? "idea") as FormData["status"])}>
+                  <SelectTrigger>
+                    <SelectValue>
+                      {status === "idea" && "Ideia"}
+                      {status === "draft" && "Rascunho"}
+                      {status === "scheduled" && "Agendado"}
+                      {status === "published" && "Publicado"}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     {Object.entries(STATUS_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                   </SelectContent>

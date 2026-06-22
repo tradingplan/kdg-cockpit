@@ -1,8 +1,11 @@
 import { signIn } from "@/lib/auth";
+import { AuthError } from "next-auth";
+import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { prisma } from "@/lib/db";
 
 interface PageProps {
   searchParams: Promise<{ error?: string }>;
@@ -10,6 +13,11 @@ interface PageProps {
 
 export default async function LoginPage({ searchParams }: PageProps) {
   const { error } = await searchParams;
+
+  const companyNameSetting = await prisma.systemSetting.findUnique({
+    where: { key: "companyName" },
+  });
+  const companyName = companyNameSetting?.value ?? "KDG Labs";
 
   let errorMessage = "";
   if (error === "CredentialsSignin") {
@@ -25,18 +33,26 @@ export default async function LoginPage({ searchParams }: PageProps) {
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
-    await signIn("credentials", {
-      email,
-      password,
-      redirectTo: "/dashboard",
-    });
+    try {
+      await signIn("credentials", {
+        email,
+        password,
+        redirectTo: "/dashboard",
+      });
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return redirect(`/login?error=${error.type}`);
+      }
+      throw error;
+    }
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md shadow-lg border border-border bg-card">
         <CardHeader className="text-center space-y-2 pb-6">
-          <CardTitle className="text-3xl font-bold tracking-tight text-foreground">KDG Labs</CardTitle>
+          <CardTitle className="text-3xl font-bold tracking-tight text-foreground">{companyName}</CardTitle>
+
           <CardDescription className="text-muted-foreground text-sm">
             Cockpit de projetos e automação
           </CardDescription>

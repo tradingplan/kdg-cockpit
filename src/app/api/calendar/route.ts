@@ -11,6 +11,7 @@ const schema = z.object({
   platform: z.string().optional(),
   status: z.enum(["idea", "draft", "scheduled", "published"]).default("idea"),
   scheduledAt: z.string().datetime({ offset: true }).or(z.string().date()).nullable().optional(),
+  contentUrl: z.string().optional().nullable(),
 });
 
 export async function GET() {
@@ -59,6 +60,7 @@ export async function POST(req: Request) {
       platform: data.platform || null,
       status: data.status,
       scheduledAt: scheduledDate,
+      contentUrl: data.contentUrl || null,
       gcalEventId,
     },
     include: { project: { select: { id: true, name: true, color: true } } },

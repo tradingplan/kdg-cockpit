@@ -4,7 +4,16 @@ import { prisma } from "@/lib/db";
 
 const schema = z.object({
   label: z.string().min(1),
-  url: z.string().url(),
+  url: z.preprocess(
+    (val) => {
+      if (typeof val !== "string") return val;
+      const trimmed = val.trim();
+      if (trimmed === "") return "";
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://${trimmed}`;
+    },
+    z.string().url()
+  ),
   category: z.string().default("other"),
   icon: z.string().optional(),
 });

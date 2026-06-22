@@ -18,7 +18,16 @@ const schema = z.object({
   label: z.string().min(1, "Obrigatório"),
   username: z.string().optional(),
   password: z.string().min(1, "Obrigatório"),
-  url: z.string().optional(),
+  url: z.preprocess(
+    (val) => {
+      if (typeof val !== "string") return val;
+      const trimmed = val.trim();
+      if (trimmed === "") return "";
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://${trimmed}`;
+    },
+    z.string().url("URL inválido").optional().or(z.literal(""))
+  ),
   notes: z.string().optional(),
 });
 type FormData = z.infer<typeof schema>;
@@ -56,7 +65,22 @@ function CredentialDialog({
     setLoading(false);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      setError(body?.error ?? "Erro ao guardar. Verifica o ENCRYPTION_KEY no .env.");
+      let errMsg = "Erro ao guardar.";
+      if (body?.error) {
+        if (typeof body.error === "string") {
+          errMsg = body.error;
+        } else if (body.error.fieldErrors) {
+          const fields = Object.entries(body.error.fieldErrors)
+            .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(", ")}`)
+            .join("; ");
+          errMsg = `Erro de validação (${fields})`;
+        } else {
+          errMsg = JSON.stringify(body.error);
+        }
+      } else {
+        errMsg = "Erro ao guardar. Verifica o ENCRYPTION_KEY no .env.";
+      }
+      setError(errMsg);
       return;
     }
     setOpen(false);
@@ -98,6 +122,7 @@ function CredentialDialog({
             <div className="space-y-1">
               <Label>URL</Label>
               <Input {...register("url")} placeholder="https://..." />
+              {errors.url && <p className="text-xs text-destructive">{errors.url.message}</p>}
             </div>
             <div className="space-y-1">
               <Label>Notas</Label>

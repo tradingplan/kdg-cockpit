@@ -43,9 +43,10 @@ function fmt(date: string | Date) {
 function AddPaymentDialog({ projects, onDone }: { projects: Project[]; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
   });
+  const projectId = watch("projectId");
 
   async function onSubmit(data: FormData) {
     setLoading(true);
@@ -75,8 +76,12 @@ function AddPaymentDialog({ projects, onDone }: { projects: Project[]; onDone: (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
             <div className="space-y-1">
               <Label>Projeto *</Label>
-              <Select onValueChange={onProjectChange}>
-                <SelectTrigger><SelectValue placeholder="Selecionar projeto..." /></SelectTrigger>
+              <Select value={projectId} onValueChange={onProjectChange}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecionar projeto...">
+                    {projects.find((p) => p.id === projectId)?.name}
+                  </SelectValue>
+                </SelectTrigger>
                 <SelectContent>
                   {projects.map((p) => (
                     <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
