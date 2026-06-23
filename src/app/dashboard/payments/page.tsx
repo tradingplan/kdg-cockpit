@@ -1,4 +1,7 @@
+export const dynamic = "force-dynamic";
+
 import { prisma } from "@/lib/db";
+
 import { PaymentsClient } from "@/components/payments/payments-client";
 
 export default async function PaymentsPage() {

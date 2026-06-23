@@ -1,4 +1,7 @@
+export const dynamic = "force-dynamic";
+
 import { prisma } from "@/lib/db";
+
 import { PromptsClient } from "@/components/prompts/prompts-client";
 
 export default async function PromptsPage() {

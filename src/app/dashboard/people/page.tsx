@@ -1,5 +1,8 @@
+export const dynamic = "force-dynamic";
+
 import { prisma } from "@/lib/db";
 import { PersonFormDialog } from "@/components/people/person-form-dialog";
+
 import { CSVImportDialog } from "@/components/people/csv-import-dialog";
 import { PersonActions } from "@/components/people/person-actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";

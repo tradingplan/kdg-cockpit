@@ -1,4 +1,7 @@
+export const dynamic = "force-dynamic";
+
 import { prisma } from "@/lib/db";
+
 import { CalendarClient } from "@/components/calendar/calendar-client";
 
 export default async function CalendarPage() {
