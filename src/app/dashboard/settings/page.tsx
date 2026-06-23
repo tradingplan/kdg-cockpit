@@ -8,20 +8,27 @@ export default async function SettingsPage() {
   const session = await auth();
   const userId = session?.user?.id;
 
-  const [gcalAccount, companyNameSetting] = await Promise.all([
-    userId
-      ? prisma.account.findFirst({
-          where: { userId, provider: "google" },
-          select: { access_token: true, scope: true },
-        })
-      : null,
-    prisma.systemSetting.findUnique({
+  const gcalAccount = userId
+    ? await prisma.account.findFirst({
+        where: { userId, provider: "google" },
+        select: { access_token: true, scope: true },
+      })
+    : null;
+
+  let companyName = "KDG Labs";
+  try {
+    const companyNameSetting = await prisma.systemSetting.findUnique({
       where: { key: "companyName" },
-    }),
-  ]);
+    });
+    if (companyNameSetting?.value) {
+      companyName = companyNameSetting.value;
+    }
+  } catch (err) {
+    console.warn("Error fetching companyName from DB:", err);
+  }
 
   const hasGcal = !!(gcalAccount?.access_token && gcalAccount?.scope?.includes("calendar"));
-  const companyName = companyNameSetting?.value ?? "KDG Labs";
+
 
   return (
     <div className="space-y-8 max-w-lg">

@@ -2,10 +2,17 @@ import { Sidebar } from "@/components/sidebar";
 import { prisma } from "@/lib/db";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const companyNameSetting = await prisma.systemSetting.findUnique({
-    where: { key: "companyName" },
-  });
-  const companyName = companyNameSetting?.value ?? "KDG Labs";
+  let companyName = "KDG Labs";
+  try {
+    const companyNameSetting = await prisma.systemSetting.findUnique({
+      where: { key: "companyName" },
+    });
+    if (companyNameSetting?.value) {
+      companyName = companyNameSetting.value;
+    }
+  } catch (err) {
+    console.warn("Error fetching companyName from DB:", err);
+  }
 
   return (
     <div className="flex min-h-screen">
@@ -14,4 +21,5 @@ export default async function DashboardLayout({ children }: { children: React.Re
     </div>
   );
 }
+
 

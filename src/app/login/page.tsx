@@ -14,12 +14,20 @@ interface PageProps {
 export default async function LoginPage({ searchParams }: PageProps) {
   const { error } = await searchParams;
 
-  const companyNameSetting = await prisma.systemSetting.findUnique({
-    where: { key: "companyName" },
-  });
-  const companyName = companyNameSetting?.value ?? "KDG Labs";
+  let companyName = "KDG Labs";
+  try {
+    const companyNameSetting = await prisma.systemSetting.findUnique({
+      where: { key: "companyName" },
+    });
+    if (companyNameSetting?.value) {
+      companyName = companyNameSetting.value;
+    }
+  } catch (err) {
+    console.warn("Error fetching companyName from DB:", err);
+  }
 
   let errorMessage = "";
+
   if (error === "CredentialsSignin") {
     errorMessage = "E-mail ou senha incorretos.";
   } else if (error === "AccessDenied") {
