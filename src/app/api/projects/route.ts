@@ -37,3 +37,22 @@ export async function POST(req: Request) {
   const project = await prisma.project.create({ data: parsed.data });
   return NextResponse.json(project, { status: 201 });
 }
+
+export async function DELETE(req: Request) {
+  try {
+    const body = await req.json();
+    const { ids } = z.object({ ids: z.array(z.string()) }).parse(body);
+
+    await prisma.project.deleteMany({
+      where: {
+        id: { in: ids },
+      },
+    });
+
+    return new NextResponse(null, { status: 204 });
+  } catch (error) {
+    console.error("Erro na exclusão em massa de projetos:", error);
+    return NextResponse.json({ error: "Erro ao apagar projetos selecionados" }, { status: 500 });
+  }
+}
+

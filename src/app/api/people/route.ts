@@ -34,3 +34,22 @@ export async function POST(req: Request) {
   });
   return NextResponse.json(person, { status: 201 });
 }
+
+export async function DELETE(req: Request) {
+  try {
+    const body = await req.json();
+    const { ids } = z.object({ ids: z.array(z.string()) }).parse(body);
+
+    await prisma.person.deleteMany({
+      where: {
+        id: { in: ids },
+      },
+    });
+
+    return new NextResponse(null, { status: 204 });
+  } catch (error) {
+    console.error("Erro na exclusão em massa de pessoas:", error);
+    return NextResponse.json({ error: "Erro ao apagar pessoas selecionadas" }, { status: 500 });
+  }
+}
+

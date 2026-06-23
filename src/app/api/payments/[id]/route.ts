@@ -54,11 +54,17 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         if (project.paymentDay) {
           nextDueDate.setDate(project.paymentDay);
         }
+      } else if (freq === "anual") {
+        nextDueDate.setFullYear(nextDueDate.getFullYear() + 1);
+        if (project.paymentDay) {
+          nextDueDate.setDate(project.paymentDay);
+        }
       } else if (freq === "quinzenal") {
         nextDueDate.setDate(nextDueDate.getDate() + 15);
       } else if (freq === "semanal") {
         nextDueDate.setDate(nextDueDate.getDate() + 7);
       }
+
 
       // Check if a payment for this project and due date already exists to prevent duplicate runs
       const nextExists = await prisma.payment.findFirst({

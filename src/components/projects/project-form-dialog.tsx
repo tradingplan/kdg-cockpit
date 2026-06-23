@@ -171,10 +171,12 @@ export function ProjectFormDialog({ project, trigger }: Props) {
                     <SelectItem value="mensal">Mensal</SelectItem>
                     <SelectItem value="quinzenal">Quinzenal</SelectItem>
                     <SelectItem value="semanal">Semanal</SelectItem>
+                    <SelectItem value="anual">Anual</SelectItem>
                     <SelectItem value="pontual">Pontual</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+
 
               <div className="space-y-1">
                 <Label>Valor (R$)</Label>
