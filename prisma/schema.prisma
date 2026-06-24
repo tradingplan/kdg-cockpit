@@ -65,34 +65,37 @@ model Person {
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
   projects  ProjectMember[]
+  clientOf  Project[]       @relation("ProjectClient")
 }
 
 // ─── Projects ────────────────────────────────────────────────────────────────
 
 model Project {
-  id          String          @id @default(cuid())
-  name        String
-  slug        String          @unique
-  description String?
-  status      String          @default("active")
-  color       String          @default("#6366f1")
-  logoUrl     String?
-  clientName  String?
-  address     String?
-  paymentFreq String?
-  paymentAmt  Float?
-  paymentDay  Int?
-  nextPayment DateTime?
-  gcalId      String?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id             String          @id @default(cuid())
+  name           String
+  slug           String          @unique
+  description    String?
+  status         String          @default("active")
+  color          String          @default("#6366f1")
+  logoUrl        String?
+  clientName     String?
+  clientPersonId String?
+  client         Person?         @relation("ProjectClient", fields: [clientPersonId], references: [id], onDelete: SetNull)
+  address        String?
+  paymentFreq    String?
+  paymentAmt     Float?
+  paymentDay     Int?
+  nextPayment    DateTime?
+  gcalId         String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
-  members     ProjectMember[]
-  credentials Credential[]
-  links       ProjectLink[]
-  prompts     ProjectPrompt[]
-  events      CalendarEvent[]
-  payments    Payment[]
+  members        ProjectMember[]
+  credentials    Credential[]
+  links          ProjectLink[]
+  prompts        ProjectPrompt[]
+  events         CalendarEvent[]
+  payments       Payment[]
 }
 
 model ProjectMember {

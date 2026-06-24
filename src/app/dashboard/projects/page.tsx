@@ -8,7 +8,18 @@ import { ProjectsList } from "@/components/projects/projects-list";
 export default async function ProjectsPage() {
   const projects = await prisma.project.findMany({
     orderBy: { updatedAt: "desc" },
-    include: { _count: { select: { members: true, credentials: true } } },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      color: true,
+      status: true,
+      clientPersonId: true,
+      client: { select: { id: true, name: true } },
+      paymentFreq: true,
+      paymentAmt: true,
+      _count: { select: { members: true, credentials: true } },
+    },
   });
 
   return (

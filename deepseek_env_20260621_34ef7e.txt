@@ -1,0 +1,20 @@
+# Database
+DATABASE_URL="postgresql://neondb_owner:npg_uZnzY4B0wWyO@ep-frosty-brook-ac8r7pm3.sa-east-1.aws.neon.tech/neondb?sslmode=require"
+
+# Encryption
+ENCRYPTION_KEY="9dd88f304c032802aae7106acb6ebae1fa5fdb9e418ca217000501b060b29d9"
+
+# Authentication
+AUTH_SECRET="NidgsTBarficvWhB7jA9goHDRur8Pd4u9s2u83ZIZqs="
+AUTH_URL="https://kdg-labs-cockpit.vercel.app"
+
+# Allowed Email
+ALLOWED_EMAIL="carlos.cadilhe@gmail.com"
+
+# Google OAuth
+AUTH_GOOGLE_ID="39202176978-jg2ng7jqmvhb775m47rmaul1s219rjd7.apps.googleusercontent.com"
+AUTH_GOOGLE_SECRET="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"
+
+GOOGLE_CLIENT_ID="39202176978-jg2ng7jqmvhb775m47rmaul1s219rjd7.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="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"
+GOOGLE_REDIRECT_URI="https://kdg-labs-cockpit.vercel.app/api/auth/gcal/callback"

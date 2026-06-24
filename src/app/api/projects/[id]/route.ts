@@ -8,6 +8,7 @@ const updateSchema = z.object({
   status: z.string().optional(),
   color: z.string().optional(),
   clientName: z.string().optional().nullable(),
+  clientPersonId: z.string().optional().nullable(),
   paymentFreq: z.string().optional().nullable(),
   paymentAmt: z.number().optional().nullable(),
   paymentDay: z.number().int().optional().nullable(),

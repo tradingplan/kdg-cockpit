@@ -13,7 +13,10 @@ type Project = {
   slug: string;
   color: string;
   status: string;
-  clientName: string | null;
+  clientPersonId: string | null;
+  client: { id: string; name: string } | null;
+  paymentFreq: string | null;
+  paymentAmt: number | null;
   _count: {
     members: number;
     credentials: number;
@@ -34,6 +37,14 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline"> = {
   active: "default",
   inactive: "secondary",
   archived: "outline",
+};
+
+const FREQ_LABEL: Record<string, string> = {
+  mensal: "Mensal",
+  quinzenal: "Quinzenal",
+  semanal: "Semanal",
+  anual: "Anual",
+  pontual: "Pontual",
 };
 
 export function ProjectsList({ projects }: Props) {
@@ -95,33 +106,10 @@ export function ProjectsList({ projects }: Props) {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Selection Control bar */}
-      <div className="flex items-center justify-between px-1">
-        <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors select-none">
-          <input
-            type="checkbox"
-            checked={projects.length > 0 && selectedIds.size === projects.length}
-            ref={(el) => {
-              if (el) {
-                el.indeterminate = selectedIds.size > 0 && selectedIds.size < projects.length;
-              }
-            }}
-            onChange={handleToggleAll}
-            className="h-3.5 w-3.5 rounded border-input bg-background accent-primary cursor-pointer"
-          />
-          {selectedIds.size === projects.length ? "Desmarcar todos" : "Selecionar todos"}
-        </label>
-        {selectedIds.size > 0 && (
-          <span className="text-xs text-muted-foreground">
-            {selectedIds.size} de {projects.length} selecionados
-          </span>
-        )}
-      </div>
-
-      {/* Floating Bulk Action Bar */}
+    <div className="space-y-3">
+      {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
-        <div className="flex items-center justify-between p-3 rounded-lg border border-destructive/20 bg-destructive/5 text-destructive-foreground animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="flex items-center justify-between p-3 rounded-lg border border-destructive/20 bg-destructive/5 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="text-sm font-medium text-foreground">
             {selectedIds.size} {selectedIds.size === 1 ? "projeto selecionado" : "projetos selecionados"}
           </div>
@@ -130,7 +118,7 @@ export function ProjectsList({ projects }: Props) {
               variant="outline"
               size="sm"
               onClick={handleClearSelection}
-              className="h-8 text-foreground border-border hover:bg-muted cursor-pointer"
+              className="h-8 cursor-pointer"
             >
               Desmarcar
             </Button>
@@ -147,7 +135,7 @@ export function ProjectsList({ projects }: Props) {
                 </>
               ) : (
                 <>
-                  <Trash2 className="h-3.5 w-3.5" /> Eliminar em Massa
+                  <Trash2 className="h-3.5 w-3.5" /> Eliminar
                 </>
               )}
             </Button>
@@ -155,43 +143,90 @@ export function ProjectsList({ projects }: Props) {
         </div>
       )}
 
-      {/* Projects list grid */}
-      <div className="grid gap-3">
-        {projects.map((p) => (
-          <div
-            key={p.id}
-            onClick={() => router.push(`/dashboard/projects/${p.slug}`)}
-            className={`flex items-center gap-4 rounded-lg border p-4 transition-colors cursor-pointer select-none ${
-              selectedIds.has(p.id) ? "border-primary/50 bg-primary/5" : "hover:bg-accent"
-            }`}
-          >
+      {/* Table */}
+      <div className="rounded-lg border overflow-hidden">
+        {/* Header */}
+        <div className="grid grid-cols-[auto_2fr_1.5fr_1.5fr_1fr_auto] items-center gap-x-4 px-4 py-2.5 bg-muted/40 border-b">
+          <label className="flex items-center cursor-pointer select-none">
             <input
               type="checkbox"
-              checked={selectedIds.has(p.id)}
-              onChange={() => {}} // Controlled by row onClick
-              onClick={(e) => {
-                e.stopPropagation();
-                handleSelectToggle(p.id);
+              checked={projects.length > 0 && selectedIds.size === projects.length}
+              ref={(el) => {
+                if (el) {
+                  el.indeterminate = selectedIds.size > 0 && selectedIds.size < projects.length;
+                }
               }}
-              className="h-4 w-4 rounded border-input bg-background accent-primary cursor-pointer shrink-0"
+              onChange={handleToggleAll}
+              className="h-3.5 w-3.5 rounded border-input accent-primary cursor-pointer"
             />
-            <span className="w-3 h-3 rounded-full shrink-0" style={{ background: p.color }} />
-            <div className="flex-1 min-w-0">
-              <p className="font-medium truncate">{p.name}</p>
-              {p.clientName && (
-                <p className="text-xs text-muted-foreground truncate">{p.clientName}</p>
-              )}
+          </label>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Nome</span>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Stakeholder</span>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Freq. Pagamento</span>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Valor</span>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</span>
+        </div>
+
+        {/* Rows */}
+        <div className="divide-y">
+          {projects.map((p) => (
+            <div
+              key={p.id}
+              onClick={() => router.push(`/dashboard/projects/${p.slug}`)}
+              className={`grid grid-cols-[auto_2fr_1.5fr_1.5fr_1fr_auto] items-center gap-x-4 px-4 py-3 transition-colors cursor-pointer select-none ${
+                selectedIds.has(p.id) ? "bg-primary/5" : "hover:bg-muted/30"
+              }`}
+            >
+              {/* Checkbox */}
+              <input
+                type="checkbox"
+                checked={selectedIds.has(p.id)}
+                onChange={() => {}}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSelectToggle(p.id);
+                }}
+                className="h-4 w-4 rounded border-input accent-primary cursor-pointer shrink-0"
+              />
+
+              {/* Nome */}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: p.color }} />
+                <span className="font-medium text-sm truncate">{p.name}</span>
+              </div>
+
+              {/* Stakeholder */}
+              <span className="text-sm text-muted-foreground truncate">
+                {p.client?.name || <span className="text-muted-foreground/40">—</span>}
+              </span>
+
+              {/* Frequência */}
+              <span className="text-sm text-muted-foreground">
+                {p.paymentFreq ? FREQ_LABEL[p.paymentFreq] ?? p.paymentFreq : <span className="text-muted-foreground/40">—</span>}
+              </span>
+
+              {/* Valor */}
+              <span className="text-sm font-medium tabular-nums">
+                {p.paymentAmt != null
+                  ? `R$ ${p.paymentAmt.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                  : <span className="text-muted-foreground/40">—</span>}
+              </span>
+
+              {/* Status */}
+              <div onClick={(e) => e.stopPropagation()}>
+                <Badge variant={STATUS_VARIANT[p.status] ?? "outline"} className="whitespace-nowrap">
+                  {STATUS_LABEL[p.status] ?? p.status}
+                </Badge>
+              </div>
             </div>
-            <div className="flex items-center gap-3 shrink-0 text-xs text-muted-foreground" onClick={(e) => e.stopPropagation()}>
-              <span>{p._count.members} membros</span>
-              <span>{p._count.credentials} creds</span>
-              <Badge variant={STATUS_VARIANT[p.status] ?? "outline"}>
-                {STATUS_LABEL[p.status] ?? p.status}
-              </Badge>
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
+
+      {/* Footer count */}
+      <p className="text-xs text-muted-foreground px-1">
+        {projects.length} {projects.length === 1 ? "projeto" : "projetos"}
+      </p>
     </div>
   );
 }

@@ -9,6 +9,7 @@ const createSchema = z.object({
   status: z.string().default("active"),
   color: z.string().default("#6366f1"),
   clientName: z.string().optional(),
+  clientPersonId: z.string().optional().nullable(),
   paymentFreq: z.string().optional(),
   paymentAmt: z.number().optional(),
   paymentDay: z.number().int().optional(),
@@ -20,6 +21,7 @@ export async function GET() {
     orderBy: { updatedAt: "desc" },
     include: {
       members: { include: { person: true } },
+      client: { select: { id: true, name: true } },
       _count: { select: { credentials: true, links: true } },
     },
   });

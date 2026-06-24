@@ -18,7 +18,7 @@ const schema = z.object({
   slug: z.string().min(1, "Obrigatório").regex(/^[a-z0-9-]+$/, "Apenas letras minúsculas, números e -"),
   description: z.string().optional(),
   color: z.string(),
-  clientName: z.string().optional(),
+  clientPersonId: z.string().optional().nullable(),
   status: z.string(),
   paymentFreq: z.string().optional(),
   paymentAmt: z.preprocess(
@@ -38,43 +38,59 @@ function toSlug(name: string) {
   return name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-type Props = { project?: { id: string } & Partial<FormData>; trigger?: React.ReactElement };
+type Person = { id: string; name: string; role: string | null };
+
+type Props = {
+  project?: { id: string } & Partial<FormData>;
+  trigger?: React.ReactElement;
+};
 
 export function ProjectFormDialog({ project, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [people, setPeople] = useState<Person[]>([]);
   const [calendars, setCalendars] = useState<{ id: string; summary: string }[]>([]);
   const [hasGcalError, setHasGcalError] = useState(false);
   const router = useRouter();
 
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
-    defaultValues: project ?? { color: "#6366f1", status: "active", name: "", slug: "", gcalId: "" },
+    defaultValues: project ?? { color: "#6366f1", status: "active", name: "", slug: "", gcalId: "", clientPersonId: null },
   });
+
+  const clientPersonId = watch("clientPersonId");
 
   React.useEffect(() => {
     register("gcalId");
+    register("clientPersonId");
   }, [register]);
 
   React.useEffect(() => {
-    if (open) {
-      fetch("/api/gcal/calendars")
-        .then((res) => {
-          if (!res.ok) throw new Error();
-          return res.json();
-        })
-        .then((data) => {
-          if (data.error) {
-            setHasGcalError(true);
-          } else {
-            setCalendars(data);
-            setHasGcalError(false);
-          }
-        })
-        .catch(() => {
+    if (!open) return;
+
+    // Load people for client selector
+    fetch("/api/people")
+      .then((res) => res.json())
+      .then((data: Person[]) => setPeople(data))
+      .catch(() => {});
+
+    // Load Google Calendars
+    fetch("/api/gcal/calendars")
+      .then((res) => {
+        if (!res.ok) throw new Error();
+        return res.json();
+      })
+      .then((data) => {
+        if (data.error) {
           setHasGcalError(true);
-        });
-    }
+        } else {
+          setCalendars(data);
+          setHasGcalError(false);
+        }
+      })
+      .catch(() => {
+        setHasGcalError(true);
+      });
   }, [open]);
 
   async function onSubmit(data: FormData) {
@@ -87,6 +103,7 @@ export function ProjectFormDialog({ project, trigger }: Props) {
       body: JSON.stringify({
         ...data,
         gcalId: data.gcalId || null,
+        clientPersonId: data.clientPersonId || null,
       }),
     });
     setLoading(false);
@@ -141,9 +158,32 @@ export function ProjectFormDialog({ project, trigger }: Props) {
                 </div>
               </div>
 
+              {/* Client person selector */}
               <div className="col-span-2 space-y-1">
-                <Label>Cliente</Label>
-                <Input {...register("clientName")} placeholder="Nome do cliente" />
+                <Label>Stakeholder / Cliente</Label>
+                <Select
+                  value={clientPersonId ?? "none"}
+                  onValueChange={(v) => setValue("clientPersonId", v === "none" ? null : v)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecionar pessoa...">
+                      {clientPersonId && clientPersonId !== "none"
+                        ? people.find((p) => p.id === clientPersonId)?.name ?? "Selecionar pessoa..."
+                        : "Sem stakeholder"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">
+                      <span className="text-muted-foreground">Sem stakeholder</span>
+                    </SelectItem>
+                    {people.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        <span>{p.name}</span>
+                        {p.role && <span className="ml-2 text-xs text-muted-foreground">· {p.role}</span>}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="col-span-2 space-y-1">
@@ -176,7 +216,6 @@ export function ProjectFormDialog({ project, trigger }: Props) {
                   </SelectContent>
                 </Select>
               </div>
-
 
               <div className="space-y-1">
                 <Label>Valor (R$)</Label>
