@@ -172,9 +172,9 @@ export function CredentialsTab({ projectId, credentials: initial }: { projectId:
 
       {creds.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma credencial ainda.</p>}
 
-      <div className="flex gap-4 overflow-x-auto pb-4 pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {creds.map((c) => (
-          <div key={c.id} className="w-[300px] shrink-0 rounded-lg border p-3 space-y-2 bg-card">
+          <div key={c.id} className="rounded-lg border p-3 space-y-2 bg-card">
             <div className="flex items-center justify-between">
               <p className="font-medium text-sm">{c.label}</p>
               <div className="flex gap-1">
