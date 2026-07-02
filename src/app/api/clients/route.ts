@@ -9,6 +9,7 @@ const schema = z.object({
   email: z.string().optional().nullable(),
   phone: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
+  website: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
   status: z.string().default("active"),
   representativeIds: z.array(z.string()).optional(),
@@ -77,6 +78,7 @@ export async function POST(req: Request) {
         email: data.email || null,
         phone: data.phone || null,
         address: data.address || null,
+        website: data.website || null,
         notes: data.notes || null,
         status: data.status,
         representatives: data.representativeIds

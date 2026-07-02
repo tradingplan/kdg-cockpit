@@ -23,21 +23,27 @@ const schema = z.object({
       if (typeof val !== "string") return val;
       const trimmed = val.trim();
       if (trimmed === "") return "";
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
-      return `https://${trimmed}`;
+      if (/^(https?|ftp|sftp|ssh|file):\/\//i.test(trimmed)) return trimmed;
+      if (/^(ssh\s|git@)/i.test(trimmed)) return trimmed;
+      if (/^www\./i.test(trimmed) || /^[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,5}(:[0-9]{1,5})?(\/.*)?$/i.test(trimmed)) {
+        return `https://${trimmed}`;
+      }
+      return trimmed;
     },
-    z.string().url("URL inválido").optional().or(z.literal(""))
+    z.string().optional().or(z.literal(""))
   ),
   notes: z.string().optional(),
 });
 type FormData = z.infer<typeof schema>;
 
-function CredentialDialog({
+export function CredentialDialog({
   projectId,
+  clientId,
   cred,
   onDone,
 }: {
-  projectId: string;
+  projectId?: string;
+  clientId?: string;
   cred?: Credential;
   onDone: () => void;
 }) {
@@ -54,9 +60,20 @@ function CredentialDialog({
   async function onSubmit(data: FormData) {
     setLoading(true);
     setError(null);
-    const url = cred
-      ? `/api/projects/${projectId}/credentials/${cred.id}`
-      : `/api/projects/${projectId}/credentials`;
+    let url = "";
+    if (cred) {
+      if (projectId) {
+        url = `/api/projects/${projectId}/credentials/${cred.id}`;
+      } else {
+        url = `/api/clients/${clientId}/credentials/${cred.id}`;
+      }
+    } else {
+      if (projectId) {
+        url = `/api/projects/${projectId}/credentials`;
+      } else {
+        url = `/api/clients/${clientId}/credentials`;
+      }
+    }
     const res = await fetch(url, {
       method: cred ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
@@ -100,7 +117,7 @@ function CredentialDialog({
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{cred ? "Editar Credencial" : "Nova Credencial"}</DialogTitle>
           </DialogHeader>
@@ -211,9 +228,20 @@ export function CredentialsTab({ projectId, credentials: initial }: { projectId:
               <p className="text-xs text-destructive">Senha indisponível — verificar ENCRYPTION_KEY no servidor</p>
             )}
             {c.url && (
-              <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline truncate block">
-                {c.url}
-              </a>
+              <div className="flex items-center gap-1.5 text-xs text-primary max-w-full pt-1 border-t border-border/20">
+                {/^(https?:\/\/)/i.test(c.url) ? (
+                  <a href={c.url} target="_blank" rel="noopener noreferrer" className="hover:underline truncate block flex-1 font-mono text-[11px]">
+                    {c.url}
+                  </a>
+                ) : (
+                  <span className="truncate block flex-1 font-mono text-muted-foreground text-[11px]">
+                    {c.url}
+                  </span>
+                )}
+                <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-primary shrink-0" onClick={() => copy(c.url!)}>
+                  <Copy className="h-3 w-3" />
+                </Button>
+              </div>
             )}
             {c.notes && <p className="text-xs text-muted-foreground">{c.notes}</p>}
           </div>

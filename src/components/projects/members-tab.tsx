@@ -61,7 +61,7 @@ export function MembersTab({ projectId, members: initial, people }: { projectId:
           <Plus className="h-4 w-4 mr-1" />Adicionar Membro
         </Button>
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent>
+          <DialogContent className="sm:max-w-xl">
             <DialogHeader><DialogTitle>Adicionar Membro</DialogTitle></DialogHeader>
             {people.length === 0 ? (
               <p className="text-sm text-muted-foreground py-2">

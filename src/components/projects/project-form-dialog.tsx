@@ -127,7 +127,7 @@ export function ProjectFormDialog({ project, trigger }: Props) {
     <>
       {openTrigger}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{project ? "Editar Projeto" : "Novo Projeto"}</DialogTitle>
           </DialogHeader>

@@ -71,7 +71,7 @@ function AddPaymentDialog({ projects, onDone }: { projects: Project[]; onDone: (
         <Plus className="h-4 w-4 mr-1" />Novo Pagamento
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader><DialogTitle>Novo Pagamento</DialogTitle></DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
             <div className="space-y-1">

@@ -63,7 +63,7 @@ export function PersonFormDialog({ person, trigger }: Props) {
     <>
       {openTrigger}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{person ? "Editar Pessoa" : "Nova Pessoa"}</DialogTitle>
           </DialogHeader>

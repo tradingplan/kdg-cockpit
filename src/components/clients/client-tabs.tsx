@@ -2,12 +2,15 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CalendarClient } from "../calendar/calendar-client";
 import { OpenLinkButton } from "@/components/obsidian/open-link-button";
+import { useConfirm } from "@/components/providers/confirm-provider";
+import { CredentialDialog } from "../projects/credentials-tab";
 import {
   CreditCard,
   Link2,
@@ -27,7 +30,8 @@ import {
   EyeOff,
   ChevronRight,
   Calendar,
-  BookOpen
+  BookOpen,
+  Trash2
 } from "lucide-react";
 
 type Person = {
@@ -48,7 +52,7 @@ type Credential = {
   id: string;
   label: string;
   username: string | null;
-  password?: string;
+  password: string;
   url: string | null;
   notes: string | null;
 };
@@ -116,10 +120,12 @@ interface Props {
     email: string | null;
     phone: string | null;
     address: string | null;
+    website: string | null;
     notes: string | null;
     status: string;
     representatives: Representative[];
     projects: Project[];
+    credentials: Credential[];
   };
   prompts: Prompt[];
   driveLink: string | null;
@@ -137,6 +143,29 @@ function fmtDate(d: Date | string) {
 export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const [visibleCreds, setVisibleCreds] = useState<Record<string, boolean>>({});
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
+  const confirm = useConfirm();
+  const router = useRouter();
+
+  const handleDeleteCredential = async (id: string, label: string) => {
+    const ok = await confirm({
+      title: "Eliminar Credencial?",
+      description: `Tem a certeza que deseja eliminar a credencial "${label}"? Esta ação não pode ser desfeita.`,
+      confirmText: "Eliminar",
+      variant: "destructive",
+    });
+    if (!ok) return;
+
+    const res = await fetch(`/api/clients/${client.id}/credentials/${id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      router.refresh();
+    }
+  };
+
+  const refreshData = () => {
+    router.refresh();
+  };
 
   // Set first prompt as default if exists
   useEffect(() => {
@@ -245,9 +274,20 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                   </div>
                 )}
                 {client.address && (
-                  <div className="col-span-2">
+                  <div className="col-span-2 sm:col-span-1">
                     <p className="text-muted-foreground text-xs uppercase font-medium">Endereço</p>
                     <p className="font-medium mt-0.5 flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> {client.address}</p>
+                  </div>
+                )}
+                {client.website && (
+                  <div className="col-span-2 sm:col-span-1">
+                    <p className="text-muted-foreground text-xs uppercase font-medium">Website</p>
+                    <p className="font-medium mt-0.5 flex items-center gap-1.5">
+                      <ExternalLink className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <a href={client.website.startsWith("http") ? client.website : `https://${client.website}`} target="_blank" rel="noopener noreferrer" className="hover:underline text-primary">
+                        {client.website}
+                      </a>
+                    </p>
                   </div>
                 )}
                 {client.notes && (
@@ -352,7 +392,100 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
       </TabsContent>
 
       {/* Credentials Tab */}
-      <TabsContent value="credentials" className="outline-none">
+      <TabsContent value="credentials" className="outline-none space-y-6">
+        {/* Credenciais Gerais do Cliente */}
+        <Card className="border border-border/50">
+          <CardContent className="p-6 space-y-4">
+            <div className="flex justify-between items-center gap-4 flex-wrap">
+              <h3 className="font-semibold text-lg flex items-center gap-2">
+                <Key className="h-5 w-5 text-primary" /> Credenciais Gerais do Cliente
+              </h3>
+              <CredentialDialog clientId={client.id} onDone={refreshData} />
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {client.credentials && client.credentials.length === 0 ? (
+                <p className="text-sm text-muted-foreground italic col-span-full py-4 text-center">Nenhuma credencial geral cadastrada para este cliente.</p>
+              ) : (
+                client.credentials && client.credentials.map((c) => (
+                  <div key={c.id} className="p-4 rounded-xl border border-border/40 bg-card shadow-xs space-y-3 flex flex-col justify-between hover:border-border/80 transition-all">
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-start gap-2">
+                        <p className="font-semibold text-foreground text-sm">{c.label}</p>
+                        <div className="flex gap-1 shrink-0">
+                          <CredentialDialog clientId={client.id} cred={c} onDone={refreshData} />
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDeleteCredential(c.id, c.label)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {c.username && (
+                        <div className="flex items-center justify-between text-xs p-2 rounded-md bg-muted/40 font-mono">
+                          <span className="truncate max-w-[80%]">{c.username}</span>
+                          <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary" onClick={() => copyToClipboard(c.username || "")}>
+                            <Copy className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
+
+                      {c.password ? (
+                        <div className="flex items-center justify-between text-xs p-2 rounded-md bg-muted/40 font-mono">
+                          <span>{visibleCreds[c.id] ? c.password : "••••••••"}</span>
+                          <div className="flex gap-0.5">
+                            <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary" onClick={() => toggleCredVisibility(c.id)}>
+                              {visibleCreds[c.id] ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-primary" onClick={() => copyToClipboard(c.password || "")}>
+                              <Copy className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs p-2 rounded-md bg-destructive/10 text-destructive">
+                          Senha indisponível — verificar ENCRYPTION_KEY no servidor
+                        </p>
+                      )}
+
+                      {c.notes && (
+                        <p className="text-xs text-muted-foreground whitespace-pre-wrap bg-muted/20 p-2 rounded border border-border/20">{c.notes}</p>
+                      )}
+                    </div>
+
+                    {c.url && (
+                      <div className="flex items-center gap-1.5 text-xs text-primary max-w-full pt-1.5 border-t border-border/20">
+                        {/^(https?:\/\/)/i.test(c.url) ? (
+                          <a
+                            href={c.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:underline truncate block flex-1 font-mono text-[11px] inline-flex items-center gap-1"
+                          >
+                            Acessar link <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span className="truncate block flex-1 font-mono text-muted-foreground text-[11px]">
+                            {c.url}
+                          </span>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-muted-foreground hover:text-primary shrink-0"
+                          onClick={() => copyToClipboard(c.url!)}
+                        >
+                          <Copy className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Credenciais dos Projetos */}
         <Card className="border border-border/50">
           <CardContent className="p-6 space-y-4">
             <h3 className="font-semibold text-lg flex items-center gap-2"><Key className="h-5 w-5 text-primary" /> Credenciais dos Projetos</h3>
@@ -403,14 +536,30 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                     </div>
 
                     {c.url && (
-                      <a
-                        href={c.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center text-xs text-primary hover:underline pt-1 border-t w-full"
-                      >
-                        Acessar link <ExternalLink className="h-3 w-3 ml-1" />
-                      </a>
+                      <div className="flex items-center gap-1.5 text-xs text-primary max-w-full pt-1.5 border-t border-border/20">
+                        {/^(https?:\/\/)/i.test(c.url) ? (
+                          <a
+                            href={c.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:underline truncate block flex-1 font-mono text-[11px] inline-flex items-center gap-1"
+                          >
+                            Acessar link <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span className="truncate block flex-1 font-mono text-muted-foreground text-[11px]">
+                            {c.url}
+                          </span>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-muted-foreground hover:text-primary shrink-0"
+                          onClick={() => copyToClipboard(c.url!)}
+                        >
+                          <Copy className="h-3 w-3" />
+                        </Button>
+                      </div>
                     )}
                   </div>
                 ))

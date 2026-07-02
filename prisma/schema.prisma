@@ -111,7 +111,8 @@ model ProjectMember {
 
 model Credential {
   id          String   @id @default(cuid())
-  projectId   String
+  projectId   String?
+  clientId    String?
   label       String
   username    String?
   passwordEnc String
@@ -119,7 +120,8 @@ model Credential {
   notes       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  client      Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
 }
 
 // ─── Links ───────────────────────────────────────────────────────────────────
@@ -217,12 +219,14 @@ model Client {
   email          String?
   phone          String?
   address        String?
+  website        String?
   notes          String?
   status         String                 @default("active")
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
   projects       Project[]
   representatives ClientRepresentative[]
+  credentials    Credential[]
   prompts        Prompt[]
 }
 

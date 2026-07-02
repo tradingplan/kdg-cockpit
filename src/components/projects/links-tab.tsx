@@ -87,7 +87,7 @@ export function LinksTab({ projectId, links: initial }: { projectId: string; lin
           <Plus className="h-4 w-4 mr-1" />Adicionar Link
         </Button>
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent>
+          <DialogContent className="sm:max-w-xl">
             <DialogHeader><DialogTitle>Novo Link</DialogTitle></DialogHeader>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
               <div className="space-y-1">

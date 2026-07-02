@@ -155,7 +155,7 @@ export function ToolDialog({ tool, onDone, trigger }: Props) {
     <>
       {openTrigger}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{tool ? "Editar Ferramenta" : "Nova Ferramenta"}</DialogTitle>
           </DialogHeader>

@@ -163,7 +163,7 @@ function EventDialog({
     <>
       {openTrigger}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader><DialogTitle>{event ? "Editar Entrada" : "Nova Entrada"}</DialogTitle></DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
             {!event && (

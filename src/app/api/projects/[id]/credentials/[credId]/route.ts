@@ -12,10 +12,14 @@ const schema = z.object({
       if (typeof val !== "string") return val;
       const trimmed = val.trim();
       if (trimmed === "") return "";
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
-      return `https://${trimmed}`;
+      if (/^(https?|ftp|sftp|ssh|file):\/\//i.test(trimmed)) return trimmed;
+      if (/^(ssh\s|git@)/i.test(trimmed)) return trimmed;
+      if (/^www\./i.test(trimmed) || /^[a-z0-9]+([\-\.]{1}[a-z0-9]+)*\.[a-z]{2,5}(:[0-9]{1,5})?(\/.*)?$/i.test(trimmed)) {
+        return `https://${trimmed}`;
+      }
+      return trimmed;
     },
-    z.string().url().optional().or(z.literal("")).nullable()
+    z.string().optional().nullable()
   ),
   notes: z.string().optional().nullable(),
 });

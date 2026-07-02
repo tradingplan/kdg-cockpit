@@ -17,6 +17,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
   const client = await prisma.client.findUnique({
     where: { slug },
     include: {
+      credentials: { orderBy: { label: "asc" } },
       representatives: {
         include: {
           person: true,
@@ -60,8 +61,23 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
     }),
   }));
 
+  // Decrypt passwords of all client-level credentials
+  const decryptedCredentials = client.credentials.map((c) => {
+    let password = "";
+    try {
+      password = decrypt(c.passwordEnc);
+    } catch (err) {
+      console.error(`Failed to decrypt password for client credential ${c.id}:`, err);
+    }
+    return {
+      ...c,
+      password,
+    };
+  });
+
   const mappedClient = {
     ...client,
+    credentials: decryptedCredentials,
     projects: decryptedProjects,
   };
 

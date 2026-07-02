@@ -17,11 +17,13 @@ export const authConfig: NextAuthConfig = {
   callbacks: {
     authorized({ auth, request }) {
       const isLoggedIn = !!auth?.user;
-      const isLoginPage = request.nextUrl.pathname === "/login";
-      const isApiAuth = request.nextUrl.pathname.startsWith("/api/auth");
+      const pathname = request.nextUrl.pathname;
+      const isLoginPage = pathname === "/login";
+      const isLandingPage = pathname === "/";
+      const isApiAuth = pathname.startsWith("/api/auth");
       if (isApiAuth) return true;
       if (isLoggedIn && isLoginPage) return Response.redirect(new URL("/dashboard", request.url));
-      if (!isLoggedIn && !isLoginPage) return false;
+      if (!isLoggedIn && !isLoginPage && !isLandingPage) return false;
       return true;
     },
   },

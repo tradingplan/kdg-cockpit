@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useConfirm } from "@/components/providers/confirm-provider";
-import { Plus, Pencil, Trash2, Search, Building2, User, FileText, Settings, Phone, Mail } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Building2, User, FileText, Settings, Phone, Mail, Globe } from "lucide-react";
 
 interface Project {
   id: string;
@@ -38,6 +38,7 @@ interface Client {
   email: string | null;
   phone: string | null;
   address: string | null;
+  website: string | null;
   notes: string | null;
   status: string;
   projects: Project[];
@@ -56,6 +57,7 @@ const schema = z.object({
   email: z.string().optional().nullable(),
   phone: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
+  website: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
   status: z.string().default("active"),
   representativeIds: z.array(z.string()).default([]),
@@ -87,6 +89,7 @@ function ClientDialog({
           email: client.email,
           phone: client.phone,
           address: client.address,
+          website: client.website,
           notes: client.notes,
           status: client.status,
           representativeIds: client.representatives.map((r) => r.person.id),
@@ -96,6 +99,8 @@ function ClientDialog({
 
   const type = watch("type");
   const representativeIds = watch("representativeIds") || [];
+
+  console.log("ClientDialog form errors:", errors);
 
   useEffect(() => {
     if (open) {
@@ -108,28 +113,39 @@ function ClientDialog({
               email: client.email,
               phone: client.phone,
               address: client.address,
+              website: client.website,
               notes: client.notes,
               status: client.status,
               representativeIds: client.representatives.map((r) => r.person.id),
             }
-          : { name: "", type: "company", document: "", email: "", phone: "", address: "", notes: "", status: "active", representativeIds: [] }
+          : { name: "", type: "company", document: "", email: "", phone: "", address: "", website: "", notes: "", status: "active", representativeIds: [] }
       );
     }
   }, [open, client, reset]);
 
   const onSubmit = async (data: FormData) => {
+    console.log("ClientDialog onSubmit triggered with data:", data);
     setLoading(true);
-    const url = client ? `/api/clients/${client.id}` : "/api/clients";
-    const res = await fetch(url, {
-      method: client ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    setLoading(false);
-    if (res.ok) {
-      setOpen(false);
-      reset();
-      onDone();
+    try {
+      const url = client ? `/api/clients/${client.id}` : "/api/clients";
+      const res = await fetch(url, {
+        method: client ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      setLoading(false);
+      console.log("ClientDialog submit response status:", res.status);
+      if (res.ok) {
+        setOpen(false);
+        reset();
+        onDone();
+      } else {
+        const errData = await res.json();
+        console.error("ClientDialog API error response:", errData);
+      }
+    } catch (err) {
+      setLoading(false);
+      console.error("ClientDialog submit catch error:", err);
     }
   };
 
@@ -154,7 +170,7 @@ function ClientDialog({
     <>
       {openTrigger}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{client ? "Editar Cliente" : "Novo Cliente"}</DialogTitle>
           </DialogHeader>
@@ -192,9 +208,14 @@ function ClientDialog({
                 <Input {...register("phone")} placeholder="(00) 00000-0000" />
               </div>
 
-              <div className="col-span-2 space-y-1">
+              <div className="space-y-1">
                 <Label>Endereço</Label>
                 <Input {...register("address")} placeholder="Rua, número, complemento, cidade" />
+              </div>
+
+              <div className="space-y-1">
+                <Label>Website</Label>
+                <Input {...register("website")} placeholder="https://exemplo.com" />
               </div>
 
               <div className="col-span-2 space-y-1">
@@ -355,6 +376,14 @@ export function ClientsClient({ clients: initial, people }: { clients: Client[];
                       {c.phone && (
                         <p className="text-xs text-foreground/80 flex items-center gap-1">
                           <Phone className="h-3 w-3 shrink-0 text-muted-foreground" /> {c.phone}
+                        </p>
+                      )}
+                      {c.website && (
+                        <p className="text-xs text-foreground/80 flex items-center gap-1">
+                          <Globe className="h-3 w-3 shrink-0 text-muted-foreground" />
+                          <a href={c.website.startsWith("http") ? c.website : `https://${c.website}`} target="_blank" rel="noopener noreferrer" className="hover:underline text-primary truncate max-w-[150px] block">
+                            {c.website.replace(/^https?:\/\/(www\.)?/, "")}
+                          </a>
                         </p>
                       )}
                     </td>
