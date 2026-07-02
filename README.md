@@ -224,6 +224,7 @@ prisma/
 | **v1.5** | ✅ | Clientes — CRUD, representantes, projeto vinculado a cliente |
 | **v1.6** | ✅ | Ferramentas — central de links por categoria |
 | **v1.7** | ✅ | Documentos — link pro Google Drive, visualizador local (fs), botão "Sincronizar Vault", Prompts com espelhamento best-effort no Drive |
+| **v1.8** | ⏳ | Self-Hosting na VPS Hostinger (Next.js + PM2/Docker) + Sincronização Obsidian Vault via Syncthing/Git |
 
 ---
 

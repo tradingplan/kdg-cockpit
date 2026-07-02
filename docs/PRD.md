@@ -115,3 +115,4 @@ Tabela independente de contatos/colaboradores.
 | **v1.3** | Pagamentos (tracking + alertas) |
 | **v1.4** | Configurações, deploy Vercel + Postgres |
 | **v1.5** | Entidade Clientes, vault do Obsidian via Google Drive (Documentos, Documentos Locais, Sincronizar Vault), Ferramentas |
+| **v1.6** | Self-Hosting na VPS Hostinger (Next.js + PM2/Docker) + Sincronização Obsidian Vault via Syncthing/Git |
