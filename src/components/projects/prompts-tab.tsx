@@ -239,7 +239,7 @@ export function PromptsTab({
 
       {/* Dialog for Adding Prompt (Link / Create) */}
       <Dialog open={openAdd} onOpenChange={setOpenAdd}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Adicionar Prompt ao Projeto</DialogTitle>
             <DialogDescription>Escolha entre vincular um prompt existente da biblioteca ou criar um totalmente novo.</DialogDescription>
@@ -328,7 +328,7 @@ export function PromptsTab({
 
       {/* Dialog for Editing Prompt */}
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>Editar Prompt</DialogTitle>
           </DialogHeader>
