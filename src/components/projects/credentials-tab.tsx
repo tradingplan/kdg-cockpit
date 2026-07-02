@@ -192,20 +192,24 @@ export function CredentialsTab({ projectId, credentials: initial }: { projectId:
                 </Button>
               </div>
             )}
-            <div className="flex items-center gap-2 text-xs">
-              <span className="font-mono">{visible[c.id] ? c.password : "••••••••"}</span>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-5 w-5"
-                onClick={() => setVisible((v) => ({ ...v, [c.id]: !v[c.id] }))}
-              >
-                {visible[c.id] ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-              </Button>
-              <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copy(c.password)}>
-                <Copy className="h-3 w-3" />
-              </Button>
-            </div>
+            {c.password ? (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-mono">{visible[c.id] ? c.password : "••••••••"}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-5 w-5"
+                  onClick={() => setVisible((v) => ({ ...v, [c.id]: !v[c.id] }))}
+                >
+                  {visible[c.id] ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                </Button>
+                <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => copy(c.password)}>
+                  <Copy className="h-3 w-3" />
+                </Button>
+              </div>
+            ) : (
+              <p className="text-xs text-destructive">Senha indisponível — verificar ENCRYPTION_KEY no servidor</p>
+            )}
             {c.url && (
               <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline truncate block">
                 {c.url}

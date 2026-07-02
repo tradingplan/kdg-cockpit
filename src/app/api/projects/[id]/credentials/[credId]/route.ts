@@ -31,7 +31,13 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (password) data.passwordEnc = encrypt(password);
 
   const cred = await prisma.credential.update({ where: { id: credId }, data });
-  return NextResponse.json({ ...cred, password: decrypt(cred.passwordEnc), passwordEnc: undefined });
+  let updatedPassword = "";
+  try {
+    updatedPassword = decrypt(cred.passwordEnc);
+  } catch (err) {
+    console.error(`Failed to decrypt password for credential ${cred.id}:`, err);
+  }
+  return NextResponse.json({ ...cred, password: updatedPassword, passwordEnc: undefined });
 }
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ credId: string }> }) {

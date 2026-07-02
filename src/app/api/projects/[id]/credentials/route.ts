@@ -24,7 +24,15 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const { id } = await params;
   const creds = await prisma.credential.findMany({ where: { projectId: id }, orderBy: { label: "asc" } });
   return NextResponse.json(
-    creds.map((c) => ({ ...c, password: decrypt(c.passwordEnc), passwordEnc: undefined }))
+    creds.map((c) => {
+      let password = "";
+      try {
+        password = decrypt(c.passwordEnc);
+      } catch (err) {
+        console.error(`Failed to decrypt password for credential ${c.id}:`, err);
+      }
+      return { ...c, password, passwordEnc: undefined };
+    })
   );
 }
 

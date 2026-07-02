@@ -51,11 +51,19 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   const people = await prisma.person.findMany({ orderBy: { name: "asc" } });
 
-  const credentials = project.credentials.map((c) => ({
-    ...c,
-    password: decrypt(c.passwordEnc),
-    passwordEnc: undefined as unknown as string,
-  }));
+  const credentials = project.credentials.map((c) => {
+    let password = "";
+    try {
+      password = decrypt(c.passwordEnc);
+    } catch (err) {
+      console.error(`Failed to decrypt password for credential ${c.id}:`, err);
+    }
+    return {
+      ...c,
+      password,
+      passwordEnc: undefined as unknown as string,
+    };
+  });
 
   const allRawPrompts = await prisma.prompt.findMany({
     orderBy: { title: "asc" },

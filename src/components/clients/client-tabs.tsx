@@ -379,7 +379,7 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                         </div>
                       )}
 
-                      {c.password && (
+                      {c.password ? (
                         <div className="flex items-center justify-between text-xs p-2 rounded-md bg-muted/40 font-mono">
                           <span>{visibleCreds[c.id] ? c.password : "••••••••"}</span>
                           <div className="flex gap-0.5">
@@ -391,6 +391,10 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                             </Button>
                           </div>
                         </div>
+                      ) : (
+                        <p className="text-xs p-2 rounded-md bg-destructive/10 text-destructive">
+                          Senha indisponível — verificar ENCRYPTION_KEY no servidor
+                        </p>
                       )}
 
                       {c.notes && (
