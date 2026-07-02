@@ -5,7 +5,9 @@ import mermaid from "mermaid";
 
 const chart = `flowchart TD
     A[Clientes] --> B[Projetos]
-    B --> C[Credenciais e Links]
+    A --> J[Credenciais]
+    B --> J[Credenciais]
+    B --> C[Links Úteis]
     B --> D[Pagamentos]
     B --> E[Prompts]
     B --> F[Documentos]
