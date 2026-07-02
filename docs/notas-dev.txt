@@ -4,10 +4,13 @@ https://github.com/tradingplan/kdg-labs-cockpit.git
 Com user:
 https://tradingplan@github.com/tradingplan/kdg-labs-cockpit.git
 github token:
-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
+
+TEMA
+MX-Brutalist
+https://tweakcn.com/themes/cmllfu8oc000004l1a0tidj2g
 
 VERCEL
-
+https://kdg-labs-cockpit.vercel.app/
 
 Roadmap
 - Prompt: Adicionar prompt para pedir pagamento

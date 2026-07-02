@@ -15,13 +15,23 @@ Um único usuário (dono). Acesso via Google OAuth restrito ao email do dono.
 - Resumo de projetos recentes
 - Próximos vencimentos
 
-### 2. Projetos
-Cada projeto representa um cliente ou projeto pessoal.
+### 2. Clientes
+Entidade própria (`Client`), pai de um ou mais projetos.
+
+**Dados:** nome, slug, status (ativo / inativo / arquivado), representantes (pessoas vinculadas)
+**Sub-abas por cliente:**
+- **Info** — dados gerais e representantes
+- **Projetos** — projetos vinculados ao cliente
+- **Credenciais** — agregação das credenciais de todos os projetos do cliente
+- **Links**, **Prompts**, **Documentos**, **Calendário**, **Pagamentos** — agregados a partir dos projetos do cliente
+
+### 3. Projetos
+Cada projeto pertence a um cliente (opcional) ou é um projeto pessoal.
 
 **Dados:**
 - Nome, slug, descrição, status (ativo / pausado / arquivado)
 - Cor e logo (para identificação visual rápida)
-- Nome do cliente, endereço
+- Cliente vinculado (FK para `Client`), endereço
 - Periodicidade de pagamento: diário / semanal / mensal / anual / único
 - Valor, dia de vencimento, próxima data
 
@@ -34,7 +44,7 @@ Cada projeto representa um cliente ou projeto pessoal.
 - **Calendário** — eventos de conteúdo do projeto
 - **Pagamentos** — histórico e próximos
 
-### 3. Pessoas
+### 4. Pessoas
 Tabela independente de contatos/colaboradores.
 
 **Dados:** nome, email, telefone, cargo/papel, notas, avatar
@@ -43,27 +53,37 @@ Tabela independente de contatos/colaboradores.
 - Busca por nome/email
 - Visualização de quais projetos a pessoa está vinculada
 
-### 4. Prompts (biblioteca global)
-- Título, corpo (markdown suportado), tags (array), modelo-alvo (GPT-4o, Claude, Gemini…)
-- Filtro por projeto (join via `ProjectPrompt`)
+### 5. Prompts (biblioteca global)
+- Título, corpo (markdown suportado, banco é a fonte de leitura), tags (array), modelo-alvo (GPT-4o, Claude, Gemini…)
+- Filtro por projeto (join via `ProjectPrompt`) ou por cliente
 - Busca full-text por título e tags
 - Duplicar prompt → cria cópia desvinculada
 - Vincular/desvincular prompt de um projeto
+- Criar/editar/excluir espelha o `.md` no vault do Obsidian via Google Drive (best-effort, nunca bloqueia o salvamento no banco)
 
-### 5. Calendário de Conteúdo
+### 6. Documentos
+- **Documentos (Google Drive)** — link estático para a pasta do vault no Google Drive; sem chamada de API ao vivo, funciona sempre (evita bugs de `invalid_grant` do OAuth em modo "Testing")
+- **Documentos Locais** — visualizador que lê o vault do Obsidian direto do disco (`OBSIDIAN_VAULT_PATH`); só disponível rodando localmente, mostra aviso em produção
+- **Sincronizar Vault** — botão (dev only) que empurra o vault local para o Drive e faz upsert de `.md` dentro de pastas `Prompts*` como Prompts no banco
+
+### 7. Calendário de Conteúdo
 - Visualização mensal (grid) e lista
 - Campos: título, descrição, plataforma (Instagram/YouTube/Blog/LinkedIn/TikTok), status (ideia/rascunho/agendado/publicado), data, URL de publicação
 - **Sync Google Calendar:** criar/atualizar/deletar eventos reflete no GCal do projeto (usa `gcalId` do projeto)
 - Filtro por projeto e por plataforma
 
-### 6. Pagamentos
+### 8. Pagamentos
 - Listagem de todos os pagamentos com filtro por projeto e status
 - Marcar como pago
 - Geração automática da próxima parcela ao marcar pago (para recorrentes)
 - Alerta visual para vencidos
 
-### 7. Configurações
+### 9. Ferramentas
+- Central de links/ferramentas de trabalho organizados por categoria/tags (websites, serviços, IAs, Receita, Nota fiscal, etc.)
+
+### 10. Configurações
 - Conectar/desconectar Google Calendar (OAuth flow)
+- Customização do nome da empresa exibido no Cockpit
 - Ver email logado, fazer logout
 
 ---
@@ -72,7 +92,7 @@ Tabela independente de contatos/colaboradores.
 - **Segurança:** credenciais criptografadas AES-256-GCM; auth single-user; HTTPS em produção
 - **Performance:** Server Components para leitura; mutations via Route Handlers + revalidação
 - **Deploy:** Vercel (free tier suficiente para uso solo)
-- **Backup:** SQLite em dev (arquivo local); Postgres em prod (backup automático Neon)
+- **Backup:** Postgres (Neon) — mesmo banco em dev e produção, backup automático Neon
 
 ---
 
@@ -94,3 +114,4 @@ Tabela independente de contatos/colaboradores.
 | **v1.2** | Calendário de conteúdo + sync Google Calendar |
 | **v1.3** | Pagamentos (tracking + alertas) |
 | **v1.4** | Configurações, deploy Vercel + Postgres |
+| **v1.5** | Entidade Clientes, vault do Obsidian via Google Drive (Documentos, Documentos Locais, Sincronizar Vault), Ferramentas |
