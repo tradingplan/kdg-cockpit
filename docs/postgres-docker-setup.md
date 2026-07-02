@@ -122,3 +122,41 @@ Clientes de banco de dados como **DBeaver**, **TablePlus** ou **pgAdmin** simpli
    psql "SUA_URL_CONEXÃO_NEON" -f dados_locais.sql
    ```
 
+---
+
+## 📥 Importando Dados do Neon Cloud para o Banco Local
+
+O caminho inverso também é útil — por exemplo, pra depurar um bug reproduzindo com dados reais de produção, sem precisar recriar tudo manualmente no ambiente local.
+
+> [!WARNING]
+> Antes de rodar qualquer comando desta seção, confirme que o `DATABASE_URL` no seu `.env` está apontando para o banco **local** (`localhost:5432`), não para o Neon. O passo de reset (`prisma db push --force-reset`) apaga todos os dados do banco apontado por `DATABASE_URL` no momento em que o comando é executado — se estiver acidentalmente configurado para produção, você apaga os dados do Neon.
+
+> [!NOTE]
+> Esta seção assume que você tem os clientes de linha de comando `pg_dump` e `psql` instalados na sua máquina (fazem parte da instalação padrão do PostgreSQL) — são os mesmos usados na seção anterior.
+
+### Opção A: Usando Ferramentas Visuais (Recomendado)
+Mesma lógica da seção anterior, no sentido inverso:
+1. Conecte-se ao banco de produção do Neon Cloud.
+2. Conecte-se ao banco de dados local (`localhost:5432`).
+3. Exporte os dados das tabelas desejadas do Neon e importe-os no banco local.
+
+### Opção B: Via Linha de Comando (`pg_dump` + `psql`)
+1. **Gere o dump apenas com os dados de produção (Neon):**
+   ```powershell
+   pg_dump "SUA_URL_CONEXÃO_NEON" --data-only --disable-triggers -f dados_neon.sql
+   ```
+   > A flag `--disable-triggers` evita erros de chave estrangeira durante a restauração, já que o dump de dados não garante a ordem exata das tabelas relacionadas.
+
+2. **(Recomendado) Limpe o banco local antes de importar**, para evitar conflito de chave primária/única com dados de teste que já existam localmente:
+   ```powershell
+   npx prisma db push --force-reset
+   ```
+
+3. **Restaure o dump dentro do container local:**
+   ```powershell
+   docker exec -i kdg-labs-postgres psql -U postgres -d kdg_labs < dados_neon.sql
+   ```
+
+> [!TIP]
+> Se preferir não apagar os dados locais (passo 2), tudo bem pular esse passo — mas fique atento a possíveis conflitos de chave primária/única entre os dados locais existentes e os dados importados do Neon.
+

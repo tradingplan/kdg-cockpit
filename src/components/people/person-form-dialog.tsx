@@ -49,13 +49,15 @@ export function PersonFormDialog({ person, trigger }: Props) {
     }
   }
 
-  const openTrigger = trigger
-    ? React.cloneElement(trigger as React.ReactElement<{ onClick?: () => void }>, { onClick: () => setOpen(true) })
-    : (
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Plus className="h-4 w-4 mr-1" /> Nova Pessoa
-      </Button>
-    );
+  const openTrigger = trigger ? (
+    <div onClick={() => setOpen(true)} className="contents">
+      {trigger}
+    </div>
+  ) : (
+    <Button size="sm" onClick={() => setOpen(true)}>
+      <Plus className="h-4 w-4 mr-1" /> Nova Pessoa
+    </Button>
+  );
 
   return (
     <>

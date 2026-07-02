@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/providers/confirm-provider";
@@ -13,8 +14,7 @@ type Project = {
   slug: string;
   color: string;
   status: string;
-  clientPersonId: string | null;
-  client: { id: string; name: string } | null;
+  client: { id: string; name: string; slug: string } | null;
   paymentFreq: string | null;
   paymentAmt: number | null;
   _count: {
@@ -23,8 +23,11 @@ type Project = {
   };
 };
 
+type ClientInfo = { id: string; name: string; slug: string };
+
 type Props = {
   projects: Project[];
+  clients: ClientInfo[];
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -47,11 +50,23 @@ const FREQ_LABEL: Record<string, string> = {
   pontual: "Pontual",
 };
 
-export function ProjectsList({ projects }: Props) {
+export function ProjectsList({ projects, clients }: Props) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
+  const [clientFilter, setClientFilter] = useState("all");
   const router = useRouter();
   const confirm = useConfirm();
+
+  const clientOptions = [
+    { slug: "all", name: "Todos", count: projects.length },
+    ...clients.map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      count: projects.filter((p) => p.client?.slug === c.slug).length,
+    })),
+  ];
+
+  const filtered = clientFilter === "all" ? projects : projects.filter((p) => p.client?.slug === clientFilter);
 
   const handleSelectToggle = (id: string) => {
     const newSelected = new Set(selectedIds);
@@ -64,10 +79,10 @@ export function ProjectsList({ projects }: Props) {
   };
 
   const handleToggleAll = () => {
-    if (selectedIds.size === projects.length) {
+    if (selectedIds.size === filtered.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(projects.map((p) => p.id)));
+      setSelectedIds(new Set(filtered.map((p) => p.id)));
     }
   };
 
@@ -107,6 +122,24 @@ export function ProjectsList({ projects }: Props) {
 
   return (
     <div className="space-y-3">
+      {/* Client filter */}
+      {clients.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Cliente:</span>
+          {clientOptions.map((c) => (
+            <button
+              key={c.slug}
+              onClick={() => setClientFilter(c.slug)}
+              className={`text-xs px-2 py-1 rounded-full border transition-colors ${
+                clientFilter === c.slug ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"
+              }`}
+            >
+              {c.name} ({c.count})
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
         <div className="flex items-center justify-between p-3 rounded-lg border border-destructive/20 bg-destructive/5 animate-in fade-in slide-in-from-top-2 duration-200">
@@ -150,10 +183,10 @@ export function ProjectsList({ projects }: Props) {
           <label className="flex items-center cursor-pointer select-none">
             <input
               type="checkbox"
-              checked={projects.length > 0 && selectedIds.size === projects.length}
+              checked={filtered.length > 0 && selectedIds.size === filtered.length}
               ref={(el) => {
                 if (el) {
-                  el.indeterminate = selectedIds.size > 0 && selectedIds.size < projects.length;
+                  el.indeterminate = selectedIds.size > 0 && selectedIds.size < filtered.length;
                 }
               }}
               onChange={handleToggleAll}
@@ -169,7 +202,7 @@ export function ProjectsList({ projects }: Props) {
 
         {/* Rows */}
         <div className="divide-y">
-          {projects.map((p) => (
+          {filtered.map((p) => (
             <div
               key={p.id}
               onClick={() => router.push(`/dashboard/projects/${p.slug}`)}
@@ -196,8 +229,14 @@ export function ProjectsList({ projects }: Props) {
               </div>
 
               {/* Stakeholder */}
-              <span className="text-sm text-muted-foreground truncate">
-                {p.client?.name || <span className="text-muted-foreground/40">—</span>}
+              <span className="text-sm text-muted-foreground truncate" onClick={(e) => e.stopPropagation()}>
+                {p.client ? (
+                  <Link href={`/dashboard/clients/${p.client.slug}`} className="hover:underline font-semibold text-foreground/80 hover:text-foreground">
+                    {p.client.name}
+                  </Link>
+                ) : (
+                  <span className="text-muted-foreground/40">—</span>
+                )}
               </span>
 
               {/* Frequência */}
@@ -225,7 +264,7 @@ export function ProjectsList({ projects }: Props) {
 
       {/* Footer count */}
       <p className="text-xs text-muted-foreground px-1">
-        {projects.length} {projects.length === 1 ? "projeto" : "projetos"}
+        {filtered.length} {filtered.length === 1 ? "projeto" : "projetos"}
       </p>
     </div>
   );

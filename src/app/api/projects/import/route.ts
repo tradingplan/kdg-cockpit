@@ -52,7 +52,7 @@ export async function POST(req: Request) {
       description: string | null;
       status: string;
       color: string;
-      clientName: string | null;
+      clientId: string;
       paymentFreq: string | null;
       paymentAmt: number | null;
       paymentDay: number | null;
@@ -81,13 +81,28 @@ export async function POST(req: Request) {
         counter++;
       }
 
+      // Resolve client name to Client ID
+      const cName = item.clientName ? item.clientName.trim() : "KDG Labs";
+      const cSlug = toSlug(cName) || "kdg-labs";
+      let client = await prisma.client.findUnique({ where: { slug: cSlug } });
+      if (!client) {
+        client = await prisma.client.create({
+          data: {
+            name: cName,
+            slug: cSlug,
+            type: "company",
+            status: "active"
+          }
+        });
+      }
+
       projectsToCreate.push({
         name: item.name,
         slug: finalSlug,
         description: item.description || null,
         status: item.status || "active",
         color: item.color || "#6366f1",
-        clientName: item.clientName || null,
+        clientId: client.id,
         paymentFreq: item.paymentFreq || null,
         paymentAmt: item.paymentAmt || null,
         paymentDay: item.paymentDay || null,

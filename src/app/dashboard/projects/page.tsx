@@ -6,21 +6,32 @@ import { CSVImportDialog } from "@/components/projects/csv-import-dialog";
 import { ProjectsList } from "@/components/projects/projects-list";
 
 export default async function ProjectsPage() {
-  const projects = await prisma.project.findMany({
-    orderBy: { updatedAt: "desc" },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      color: true,
-      status: true,
-      clientPersonId: true,
-      client: { select: { id: true, name: true } },
-      paymentFreq: true,
-      paymentAmt: true,
-      _count: { select: { members: true, credentials: true } },
-    },
-  });
+  const [projects, clients] = await Promise.all([
+    prisma.project.findMany({
+      orderBy: { updatedAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        color: true,
+        status: true,
+        clientId: true,
+        clientRef: { select: { id: true, name: true, slug: true } },
+        paymentFreq: true,
+        paymentAmt: true,
+        _count: { select: { members: true, credentials: true } },
+      },
+    }),
+    prisma.client.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, slug: true },
+    }),
+  ]);
+
+  const formattedProjects = projects.map((p) => ({
+    ...p,
+    client: p.clientRef,
+  }));
 
   return (
     <div className="space-y-6">
@@ -32,10 +43,10 @@ export default async function ProjectsPage() {
         </div>
       </div>
 
-      {projects.length === 0 ? (
+      {formattedProjects.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum projeto ainda. Cria o primeiro!</p>
       ) : (
-        <ProjectsList projects={projects} />
+        <ProjectsList projects={formattedProjects} clients={clients} />
       )}
     </div>
   );

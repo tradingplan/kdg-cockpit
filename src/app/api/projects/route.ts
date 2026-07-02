@@ -8,8 +8,7 @@ const createSchema = z.object({
   description: z.string().optional(),
   status: z.string().default("active"),
   color: z.string().default("#6366f1"),
-  clientName: z.string().optional(),
-  clientPersonId: z.string().optional().nullable(),
+  clientId: z.string().min(1, "Obrigatório"),
   paymentFreq: z.string().optional(),
   paymentAmt: z.number().optional(),
   paymentDay: z.number().int().optional(),
@@ -21,11 +20,17 @@ export async function GET() {
     orderBy: { updatedAt: "desc" },
     include: {
       members: { include: { person: true } },
-      client: { select: { id: true, name: true } },
+      clientRef: { select: { id: true, name: true, slug: true } },
       _count: { select: { credentials: true, links: true } },
     },
   });
-  return NextResponse.json(projects);
+
+  return NextResponse.json(
+    projects.map((p) => ({
+      ...p,
+      client: p.clientRef, // Map clientRef to client for backward compatibility in list views
+    }))
+  );
 }
 
 export async function POST(req: Request) {
@@ -57,4 +62,3 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Erro ao apagar projetos selecionados" }, { status: 500 });
   }
 }
-

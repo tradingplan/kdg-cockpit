@@ -16,6 +16,8 @@ Roadmap
 - Dashboard: Adicionar métricas. Ex: total pago, total a receber, número de projetos, número de pessoas, número de prompts
 - Área de documentação: Adicionar área para documentação dos projetos. Ex: documentação técnica, documentação de negócio, propostas, contratos, etc...
 - Relatórios: Adicionar área para relatórios. Ex: relatórios mensais, relatórios trimestrais, relatórios anuais, etc...
+- Conetcar com Google Drive para usar como repositório de arquivos.
+
 
 
 

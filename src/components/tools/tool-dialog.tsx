@@ -129,9 +129,11 @@ export function ToolDialog({ tool, onDone, trigger }: Props) {
     onDone();
   }
 
-  const openTrigger = trigger
-    ? React.cloneElement(trigger as React.ReactElement<{ onClick?: () => void }>, { onClick: () => setOpen(true) })
-    : tool
+  const openTrigger = trigger ? (
+    <div onClick={() => setOpen(true)} className="contents">
+      {trigger}
+    </div>
+  ) : tool
       ? (
         <Button
           type="button"

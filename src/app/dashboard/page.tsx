@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FolderKanban, Users, BookMarked, CreditCard } from "lucide-react";
+import { OverviewFlowchart } from "@/components/overview-flowchart";
 
 type RecentProject = {
   id: string;
@@ -69,6 +70,8 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
+        <OverviewFlowchart />
+
         {/* Recent projects */}
         <Card>
           <CardHeader>

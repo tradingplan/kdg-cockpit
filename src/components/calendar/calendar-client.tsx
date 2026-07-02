@@ -145,9 +145,11 @@ function EventDialog({
     }
   }
 
-  const openTrigger = trigger
-    ? React.cloneElement(trigger as React.ReactElement<{ onClick?: (e: React.MouseEvent) => void }>, { onClick: (e: React.MouseEvent) => { e.stopPropagation(); setOpen(true); } })
-    : event ? (
+  const openTrigger = trigger ? (
+    <div onClick={(e) => { e.stopPropagation(); setOpen(true); }} className="contents">
+      {trigger}
+    </div>
+  ) : event ? (
         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setOpen(true)}>
           <Pencil className="h-3.5 w-3.5" />
         </Button>

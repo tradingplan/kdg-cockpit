@@ -74,8 +74,12 @@ export function MembersTab({ projectId, members: initial, people }: { projectId:
             <div className="space-y-3">
               <div className="space-y-1">
                 <Label>Pessoa</Label>
-                <Select onValueChange={(v: string | null) => setPersonId(v ?? "")}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar pessoa..." /></SelectTrigger>
+                <Select value={personId} onValueChange={(v: string | null) => setPersonId(v ?? "")}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecionar pessoa...">
+                      {personId ? people.find((p) => p.id === personId)?.name : null}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     {available.map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>

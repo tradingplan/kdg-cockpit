@@ -5,9 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  Building2,
   FolderKanban,
   Users,
   BookMarked,
+  BookOpen,
   CalendarDays,
   CreditCard,
   Settings,
@@ -23,9 +25,11 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard/clients", label: "Clientes", icon: Building2 },
   { href: "/dashboard/projects", label: "Projetos", icon: FolderKanban },
   { href: "/dashboard/people", label: "Pessoas", icon: Users },
   { href: "/dashboard/prompts", label: "Prompts", icon: BookMarked },
+  { href: "/dashboard/documentos", label: "Documentos", icon: BookOpen },
   { href: "/dashboard/calendar", label: "Calendário", icon: CalendarDays },
   { href: "/dashboard/payments", label: "Pagamentos", icon: CreditCard },
   { href: "/dashboard/tools", label: "Ferramentas", icon: Wrench },

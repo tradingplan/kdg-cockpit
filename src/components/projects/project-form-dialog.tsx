@@ -18,7 +18,7 @@ const schema = z.object({
   slug: z.string().min(1, "Obrigatório").regex(/^[a-z0-9-]+$/, "Apenas letras minúsculas, números e -"),
   description: z.string().optional(),
   color: z.string(),
-  clientPersonId: z.string().optional().nullable(),
+  clientId: z.string().min(1, "Obrigatório"),
   status: z.string(),
   paymentFreq: z.string().optional(),
   paymentAmt: z.preprocess(
@@ -38,7 +38,7 @@ function toSlug(name: string) {
   return name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-type Person = { id: string; name: string; role: string | null };
+type ClientInfo = { id: string; name: string; slug: string };
 
 type Props = {
   project?: { id: string } & Partial<FormData>;
@@ -48,30 +48,31 @@ type Props = {
 export function ProjectFormDialog({ project, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [people, setPeople] = useState<Person[]>([]);
+  const [clients, setClients] = useState<ClientInfo[]>([]);
   const [calendars, setCalendars] = useState<{ id: string; summary: string }[]>([]);
   const [hasGcalError, setHasGcalError] = useState(false);
-  const router = useRouter();
+  const router = typeof window !== "undefined" ? useRouter() : { refresh: () => {}, push: () => {}, replace: () => {} } as any;
 
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
-    defaultValues: project ?? { color: "#6366f1", status: "active", name: "", slug: "", gcalId: "", clientPersonId: null },
+    defaultValues: project ?? { color: "#6366f1", status: "active", name: "", slug: "", gcalId: "", clientId: "" },
   });
 
-  const clientPersonId = watch("clientPersonId");
+  const clientId = watch("clientId");
+  const color = watch("color");
 
   React.useEffect(() => {
     register("gcalId");
-    register("clientPersonId");
+    register("clientId");
   }, [register]);
 
   React.useEffect(() => {
     if (!open) return;
 
-    // Load people for client selector
-    fetch("/api/people")
+    // Load clients for selector
+    fetch("/api/clients")
       .then((res) => res.json())
-      .then((data: Person[]) => setPeople(data))
+      .then((data: ClientInfo[]) => setClients(data))
       .catch(() => {});
 
     // Load Google Calendars
@@ -103,7 +104,6 @@ export function ProjectFormDialog({ project, trigger }: Props) {
       body: JSON.stringify({
         ...data,
         gcalId: data.gcalId || null,
-        clientPersonId: data.clientPersonId || null,
       }),
     });
     setLoading(false);
@@ -113,13 +113,15 @@ export function ProjectFormDialog({ project, trigger }: Props) {
     }
   }
 
-  const openTrigger = trigger
-    ? React.cloneElement(trigger as React.ReactElement<{ onClick?: () => void }>, { onClick: () => setOpen(true) })
-    : (
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Plus className="h-4 w-4 mr-1" /> Novo Projeto
-      </Button>
-    );
+  const openTrigger = trigger ? (
+    <div onClick={() => setOpen(true)} className="contents">
+      {trigger}
+    </div>
+  ) : (
+    <Button size="sm" onClick={() => setOpen(true)}>
+      <Plus className="h-4 w-4 mr-1" /> Novo Projeto
+    </Button>
+  );
 
   return (
     <>
@@ -153,37 +155,46 @@ export function ProjectFormDialog({ project, trigger }: Props) {
               <div className="space-y-1">
                 <Label>Cor</Label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" {...register("color")} className="h-9 w-12 cursor-pointer rounded border p-1" />
-                  <Input {...register("color")} className="flex-1" />
+                  <input
+                    type="color"
+                    value={color || "#6366f1"}
+                    onChange={(e) => setValue("color", e.target.value, { shouldDirty: true })}
+                    className="h-9 w-12 cursor-pointer rounded border p-1"
+                  />
+                  <Input
+                    value={color || ""}
+                    onChange={(e) => setValue("color", e.target.value, { shouldDirty: true })}
+                    className="flex-1"
+                  />
                 </div>
               </div>
 
-              {/* Client person selector */}
+              {/* Client selector */}
               <div className="col-span-2 space-y-1">
-                <Label>Stakeholder / Cliente</Label>
+                <Label>Cliente *</Label>
                 <Select
-                  value={clientPersonId ?? "none"}
-                  onValueChange={(v) => setValue("clientPersonId", v === "none" ? null : v)}
+                  value={clientId || "none"}
+                  onValueChange={(v) => setValue("clientId", v === "none" || !v ? "" : v)}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecionar pessoa...">
-                      {clientPersonId && clientPersonId !== "none"
-                        ? people.find((p) => p.id === clientPersonId)?.name ?? "Selecionar pessoa..."
-                        : "Sem stakeholder"}
+                    <SelectValue placeholder="Selecionar cliente...">
+                      {clientId && clientId !== "none"
+                        ? clients.find((c) => c.id === clientId)?.name ?? "Selecionar cliente..."
+                        : "Selecionar cliente..."}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">
-                      <span className="text-muted-foreground">Sem stakeholder</span>
+                    <SelectItem value="none" disabled>
+                      <span className="text-muted-foreground">Selecionar cliente...</span>
                     </SelectItem>
-                    {people.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        <span>{p.name}</span>
-                        {p.role && <span className="ml-2 text-xs text-muted-foreground">· {p.role}</span>}
+                    {clients.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        <span>{c.name}</span>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {errors.clientId && <p className="text-xs text-destructive">{errors.clientId.message}</p>}
               </div>
 
               <div className="col-span-2 space-y-1">

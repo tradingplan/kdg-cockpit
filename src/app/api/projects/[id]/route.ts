@@ -7,8 +7,7 @@ const updateSchema = z.object({
   description: z.string().optional().nullable(),
   status: z.string().optional(),
   color: z.string().optional(),
-  clientName: z.string().optional().nullable(),
-  clientPersonId: z.string().optional().nullable(),
+  clientId: z.string().optional(), // Link to new client
   paymentFreq: z.string().optional().nullable(),
   paymentAmt: z.number().optional().nullable(),
   paymentDay: z.number().int().optional().nullable(),
@@ -21,12 +20,17 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     where: { id },
     include: {
       members: { include: { person: true } },
+      clientRef: { select: { id: true, name: true, slug: true } },
       credentials: true,
       links: true,
     },
   });
   if (!project) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
-  return NextResponse.json(project);
+  
+  return NextResponse.json({
+    ...project,
+    client: project.clientRef, // Mapped for backward compatibility
+  });
 }
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -35,8 +39,18 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
-  const project = await prisma.project.update({ where: { id }, data: parsed.data });
-  return NextResponse.json(project);
+  const project = await prisma.project.update({
+    where: { id },
+    data: parsed.data,
+    include: {
+      clientRef: { select: { id: true, name: true, slug: true } },
+    },
+  });
+
+  return NextResponse.json({
+    ...project,
+    client: project.clientRef,
+  });
 }
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {

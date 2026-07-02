@@ -11,9 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Pencil, Trash2, Copy, Check, Files } from "lucide-react";
+import { Plus, Pencil, Trash2, Copy, Check, Files, ChevronRight } from "lucide-react";
 
 type Project = { id: string; name: string; color: string };
+type ClientInfo = { id: string; name: string; slug: string };
 type Prompt = {
   id: string;
   title: string;
@@ -22,6 +23,7 @@ type Prompt = {
   model: string | null;
   updatedAt: Date | string;
   projects: Project[];
+  clientSlug: string | null;
 };
 
 const schema = z.object({
@@ -165,11 +167,20 @@ function PromptDialog({
   );
 }
 
-export function PromptsClient({ prompts: initial, projects }: { prompts: Prompt[]; projects: Project[] }) {
+export function PromptsClient({
+  prompts: initial,
+  projects,
+  clients,
+}: {
+  prompts: Prompt[];
+  projects: Project[];
+  clients: ClientInfo[];
+}) {
   const [prompts, setPrompts] = useState(initial);
   const [filter, setFilter] = useState("");
+  const [clientFilter, setClientFilter] = useState("all");
   const [copied, setCopied] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Prompt | null>(initial[0] ?? null);
   const confirm = useConfirm();
 
   async function refresh() {
@@ -203,15 +214,43 @@ export function PromptsClient({ prompts: initial, projects }: { prompts: Prompt[
   }
 
   const allTags = Array.from(new Set(prompts.flatMap((p) => p.tags))).sort();
-  const filtered = filter
-    ? prompts.filter(
-        (p) =>
-          p.tags.includes(filter) ||
-          p.title.toLowerCase().includes(filter.toLowerCase()) ||
-          p.model?.toLowerCase().includes(filter.toLowerCase()) ||
-          p.projects.some((proj) => proj.name.toLowerCase().includes(filter.toLowerCase()))
-      )
-    : prompts;
+  const clientOptions = [
+    { slug: "all", name: "Todos", count: prompts.length },
+    { slug: "root", name: "Geral", count: prompts.filter((p) => !p.clientSlug).length },
+    ...clients.map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      count: prompts.filter((p) => p.clientSlug === c.slug).length,
+    })),
+  ];
+
+  const filtered = prompts.filter((p) => {
+    if (clientFilter === "root") {
+      if (p.clientSlug) return false;
+    } else if (clientFilter !== "all") {
+      if (p.clientSlug !== clientFilter) return false;
+    }
+
+    if (!filter) return true;
+    return (
+      p.tags.includes(filter) ||
+      p.title.toLowerCase().includes(filter.toLowerCase()) ||
+      p.model?.toLowerCase().includes(filter.toLowerCase()) ||
+      p.projects.some((proj) => proj.name.toLowerCase().includes(filter.toLowerCase()))
+    );
+  });
+
+  // Keep the selected prompt in sync with the current filters/list
+  useEffect(() => {
+    if (filtered.length > 0) {
+      const isSelectedInFiltered = filtered.some((p) => p.id === selected?.id);
+      if (!isSelectedInFiltered) {
+        setSelected(filtered[0]);
+      }
+    } else {
+      setSelected(null);
+    }
+  }, [filter, clientFilter, prompts]);
 
   return (
     <div className="space-y-6">
@@ -220,8 +259,26 @@ export function PromptsClient({ prompts: initial, projects }: { prompts: Prompt[
         <PromptDialog projects={projects} onDone={refresh} />
       </div>
 
+      {clientOptions.some((c) => c.slug !== "all" && c.count > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Cliente:</span>
+          {clientOptions.map((c) => (
+            <button
+              key={c.slug}
+              onClick={() => setClientFilter(c.slug)}
+              className={`text-xs px-2 py-1 rounded-full border transition-colors ${
+                clientFilter === c.slug ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"
+              }`}
+            >
+              {c.name} ({c.count})
+            </button>
+          ))}
+        </div>
+      )}
+
       {allTags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Tag:</span>
           <button
             onClick={() => setFilter("")}
             className={`text-xs px-2 py-1 rounded-full border transition-colors ${!filter ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"}`}
@@ -240,68 +297,107 @@ export function PromptsClient({ prompts: initial, projects }: { prompts: Prompt[
         </div>
       )}
 
-      {prompts.length === 0 && <p className="text-sm text-muted-foreground">Nenhum prompt ainda.</p>}
-
-      <div className="grid gap-3">
-        {filtered.map((p) => (
-          <div key={p.id} className="rounded-lg border p-4 space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm">{p.title}</p>
-                {p.model && <p className="text-xs text-muted-foreground mt-0.5">{p.model}</p>}
-                
-                {p.projects && p.projects.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {p.projects.map((proj) => (
-                      <span
-                        key={proj.id}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-background"
-                        style={{ borderColor: proj.color, color: proj.color }}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: proj.color }} />
-                        {proj.name}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              
-              <div className="flex gap-1 shrink-0">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copy(p.id, p.body)} title="Copiar prompt">
-                  {copied === p.id ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => duplicate(p.id)} title="Duplicar prompt">
-                  <Files className="h-3.5 w-3.5" />
-                </Button>
-                <PromptDialog prompt={p} projects={projects} onDone={refresh} />
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(p.id, p.title)}>
-                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                </Button>
-              </div>
-            </div>
-
-            {p.tags.length > 0 && (
-              <div className="flex flex-wrap gap-1">
-                {p.tags.map((tag) => <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>)}
-              </div>
-            )}
-
-            <div className="relative">
-              <pre className={`text-xs text-muted-foreground font-mono whitespace-pre-wrap bg-muted rounded p-2 overflow-hidden transition-all ${expanded === p.id ? "max-h-none" : "max-h-20"}`}>
-                {p.body}
-              </pre>
-              {p.body.length > 200 && (
-                <button
-                  onClick={() => setExpanded(expanded === p.id ? null : p.id)}
-                  className="text-xs text-primary hover:underline mt-1"
-                >
-                  {expanded === p.id ? "Mostrar menos" : "Mostrar mais"}
-                </button>
+      {prompts.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum prompt ainda.</p>
+      ) : (
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          {/* Sidebar list */}
+          <div className="w-full lg:w-1/3 space-y-3">
+            <div className="rounded-xl border border-border/60 bg-card divide-y divide-border/40 overflow-hidden max-h-[70vh] overflow-y-auto shadow-sm">
+              {filtered.length === 0 ? (
+                <p className="p-6 text-center text-sm text-muted-foreground">Nenhum prompt encontrado.</p>
+              ) : (
+                filtered.map((p) => {
+                  const isSelected = selected?.id === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => setSelected(p)}
+                      className={`w-full text-left p-3.5 flex items-center justify-between gap-2 transition-all hover:bg-muted/40 outline-none ${
+                        isSelected ? "bg-primary/5 border-l-2 border-primary" : ""
+                      }`}
+                    >
+                      <div className="min-w-0 pr-2">
+                        <p className={`text-sm font-medium truncate ${isSelected ? "text-primary font-semibold" : "text-foreground"}`}>
+                          {p.title}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          {p.model && <span className="text-[10px] text-muted-foreground font-mono truncate">{p.model}</span>}
+                          {p.projects.map((proj) => (
+                            <span
+                              key={proj.id}
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ background: proj.color }}
+                              title={proj.name}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <ChevronRight className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : "text-muted-foreground/60"}`} />
+                    </button>
+                  );
+                })
               )}
             </div>
           </div>
-        ))}
-      </div>
+
+          {/* Viewer pane */}
+          <div className="flex-1 min-w-0 w-full">
+            {selected ? (
+              <div className="rounded-xl border border-border/60 bg-card p-6 shadow-sm min-h-[65vh] flex flex-col">
+                <div className="flex items-start justify-between gap-3 border-b border-border/50 pb-4 mb-4">
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-semibold text-foreground truncate">{selected.title}</h2>
+                    {selected.model && <p className="text-xs text-muted-foreground font-mono mt-1">{selected.model}</p>}
+                    {selected.projects.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {selected.projects.map((proj) => (
+                          <span
+                            key={proj.id}
+                            className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-background"
+                            style={{ borderColor: proj.color, color: proj.color }}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: proj.color }} />
+                            {proj.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {selected.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        {selected.tags.map((tag) => (
+                          <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copy(selected.id, selected.body)} title="Copiar prompt">
+                      {copied === selected.id ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => duplicate(selected.id)} title="Duplicar prompt">
+                      <Files className="h-4 w-4" />
+                    </Button>
+                    <PromptDialog prompt={selected} projects={projects} onDone={refresh} />
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(selected.id, selected.title)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                </div>
+
+                <pre className="flex-1 text-sm text-foreground/90 font-mono whitespace-pre-wrap bg-muted/70 rounded-lg p-4 overflow-auto max-h-[55vh] select-all">
+                  {selected.body}
+                </pre>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border/20 border-dashed p-8 text-center text-muted-foreground flex items-center justify-center min-h-[300px]">
+                Selecione um prompt da lista para visualizar.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

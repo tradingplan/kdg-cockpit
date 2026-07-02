@@ -55,17 +55,17 @@ model VerificationToken {
 // ─── People ──────────────────────────────────────────────────────────────────
 
 model Person {
-  id        String          @id @default(cuid())
-  name      String
-  email     String?
-  phone     String?
-  role      String?
-  notes     String?
-  avatarUrl String?
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-  projects  ProjectMember[]
-  clientOf  Project[]       @relation("ProjectClient")
+  id                 String                 @id @default(cuid())
+  name               String
+  email              String?
+  phone              String?
+  role               String?
+  notes              String?
+  avatarUrl          String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  projects           ProjectMember[]
+  representedClients ClientRepresentative[]
 }
 
 // ─── Projects ────────────────────────────────────────────────────────────────
@@ -78,9 +78,8 @@ model Project {
   status         String          @default("active")
   color          String          @default("#6366f1")
   logoUrl        String?
-  clientName     String?
-  clientPersonId String?
-  client         Person?         @relation("ProjectClient", fields: [clientPersonId], references: [id], onDelete: SetNull)
+  clientId       String
+  clientRef      Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
   address        String?
   paymentFreq    String?
   paymentAmt     Float?
@@ -205,6 +204,33 @@ model Tool {
 model SystemSetting {
   key   String @id
   value String
+}
+
+model Client {
+  id             String                 @id @default(cuid())
+  name           String
+  slug           String                 @unique
+  type           String                 @default("company") // "company" | "individual"
+  document       String?                // CNPJ ou CPF
+  email          String?
+  phone          String?
+  address        String?
+  notes          String?
+  status         String                 @default("active")
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  projects       Project[]
+  representatives ClientRepresentative[]
+}
+
+model ClientRepresentative {
+  clientId  String
+  personId  String
+  role      String   @default("contact")
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([clientId, personId])
 }
 
 
