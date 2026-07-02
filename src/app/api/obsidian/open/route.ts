@@ -14,7 +14,7 @@ export async function POST(req: Request) {
 
   const vaultPath = process.env.OBSIDIAN_VAULT_PATH;
   if (!vaultPath) {
-    return NextResponse.json({ error: "Obsidian Vault não configurado" }, { status: 400 });
+    return NextResponse.json({ error: "Vault local não configurado" }, { status: 400 });
   }
 
   const resolvedVaultPath = path.resolve(vaultPath);
@@ -28,7 +28,8 @@ export async function POST(req: Request) {
   try {
     await open(requestedPath);
     return NextResponse.json({ ok: true });
-  } catch (err: any) {
-    return NextResponse.json({ error: `Erro ao abrir: ${err.message}` }, { status: 500 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Erro ao abrir arquivo";
+    return NextResponse.json({ error: `Erro ao abrir: ${message}` }, { status: 500 });
   }
 }

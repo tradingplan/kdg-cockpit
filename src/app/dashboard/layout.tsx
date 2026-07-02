@@ -14,9 +14,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     console.warn("Error fetching companyName from DB:", err);
   }
 
+  const hasLocalVault = !!process.env.OBSIDIAN_VAULT_PATH;
+
   return (
     <div className="flex min-h-screen">
-      <Sidebar companyName={companyName} />
+      <Sidebar companyName={companyName} hasLocalVault={hasLocalVault} />
       <main className="flex-1 overflow-y-auto p-6">{children}</main>
     </div>
   );

@@ -28,6 +28,7 @@ export default async function SettingsPage() {
   }
 
   const hasGcal = !!(gcalAccount?.access_token && gcalAccount?.scope?.includes("calendar"));
+  const hasGDrive = !!(gcalAccount?.access_token && gcalAccount?.scope?.includes("drive"));
 
 
   return (
@@ -58,7 +59,7 @@ export default async function SettingsPage() {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Google Calendar</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Google (Calendar &amp; Drive)</h2>
         <div className="rounded-lg border p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div>
@@ -71,7 +72,18 @@ export default async function SettingsPage() {
               {hasGcal ? "Conectado" : "Desconectado"}
             </Badge>
           </div>
-          <GCalConnectButton connected={hasGcal} />
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Documentos do Google Drive</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Permite ler e editar os documentos/prompts do vault direto do Google Drive.
+              </p>
+            </div>
+            <Badge variant={hasGDrive ? "default" : "secondary"}>
+              {hasGDrive ? "Conectado" : "Desconectado"}
+            </Badge>
+          </div>
+          <GCalConnectButton connected={hasGcal || hasGDrive} />
         </div>
       </section>
     </div>

@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CalendarClient } from "../calendar/calendar-client";
-import { OpenPathButton } from "@/components/obsidian/open-path-button";
+import { OpenLinkButton } from "@/components/obsidian/open-link-button";
 import {
   CreditCard,
   Link2,
@@ -26,8 +26,6 @@ import {
   Eye,
   EyeOff,
   ChevronRight,
-  FileText,
-  File,
   Calendar,
   BookOpen
 } from "lucide-react";
@@ -108,17 +106,6 @@ type Prompt = {
   updatedAt: Date | string;
 };
 
-type ObsidianDocument = {
-  id: string;
-  title: string;
-  body: string;
-  updatedAt: Date | string;
-  folder: string | null;
-  isMarkdown: boolean;
-  extension: string;
-  path: string | null;
-};
-
 interface Props {
   client: {
     id: string;
@@ -135,120 +122,8 @@ interface Props {
     projects: Project[];
   };
   prompts: Prompt[];
-  documents: ObsidianDocument[];
+  driveLink: string | null;
   people: { id: string; name: string }[];
-}
-
-function parseInline(text: string): React.ReactNode[] {
-  const regex = /(\*\*.*?\*\*|\[.*?\]\(.*?\)|`.*?`)/g;
-  const splits = text.split(regex);
-
-  return splits.map((part, i) => {
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return <strong key={i} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>;
-    }
-    if (part.startsWith("`") && part.endsWith("`")) {
-      return (
-        <code key={i} className="bg-muted px-1.5 py-0.5 rounded font-mono text-xs text-primary">
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    const linkMatch = part.match(/^\[(.*?)\]\((.*?)\)$/);
-    if (linkMatch) {
-      return (
-        <a
-          key={i}
-          href={linkMatch[2]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary hover:underline font-medium"
-        >
-          {linkMatch[1]}
-        </a>
-      );
-    }
-    return part;
-  });
-}
-
-function parseMarkdown(md: string): React.ReactNode {
-  if (!md) return <p className="text-muted-foreground italic text-sm">Sem conteúdo.</p>;
-  const lines = md.split("\n");
-  let inCodeBlock = false;
-  let codeLines: string[] = [];
-
-  const elements: React.ReactNode[] = [];
-
-  lines.forEach((line, idx) => {
-    if (line.startsWith("```")) {
-      if (inCodeBlock) {
-        inCodeBlock = false;
-        const code = codeLines.join("\n");
-        codeLines = [];
-        elements.push(
-          <pre key={`code-${idx}`} className="bg-muted/70 p-4 rounded-lg font-mono text-xs overflow-x-auto my-3 border border-border/40 select-all">
-            <code>{code}</code>
-          </pre>
-        );
-      } else {
-        inCodeBlock = true;
-      }
-      return;
-    }
-
-    if (inCodeBlock) {
-      codeLines.push(line);
-      return;
-    }
-
-    if (line.startsWith("# ")) {
-      elements.push(
-        <h1 key={idx} className="text-2xl font-bold mt-6 mb-3 pb-1 border-b border-border/60 text-foreground">
-          {line.slice(2)}
-        </h1>
-      );
-      return;
-    }
-    if (line.startsWith("## ")) {
-      elements.push(
-        <h2 key={idx} className="text-xl font-semibold mt-5 mb-2.5 text-foreground/90">
-          {line.slice(3)}
-        </h2>
-      );
-      return;
-    }
-    if (line.startsWith("### ")) {
-      elements.push(
-        <h3 key={idx} className="text-lg font-medium mt-4 mb-2 text-foreground/80">
-          {line.slice(4)}
-        </h3>
-      );
-      return;
-    }
-
-    if (line.startsWith("- ") || line.startsWith("* ")) {
-      elements.push(
-        <li key={idx} className="ml-5 list-disc text-sm py-1 text-foreground/80 leading-relaxed">
-          {parseInline(line.slice(2))}
-        </li>
-      );
-      return;
-    }
-
-    if (line.trim() === "") {
-      elements.push(<div key={`space-${idx}`} className="h-3" />);
-      return;
-    }
-
-    elements.push(
-      <p key={idx} className="text-sm text-foreground/85 leading-relaxed my-2">
-        {parseInline(line)}
-      </p>
-    );
-  });
-
-  return <div className="space-y-1">{elements}</div>;
 }
 
 function fmtDate(d: Date | string) {
@@ -259,17 +134,9 @@ function fmtDate(d: Date | string) {
   });
 }
 
-export function ClientTabs({ client, prompts, documents, people }: Props) {
+export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const [visibleCreds, setVisibleCreds] = useState<Record<string, boolean>>({});
-  const [selectedDoc, setSelectedDoc] = useState<ObsidianDocument | null>(null);
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
-
-  // Set first document as default if exists
-  useEffect(() => {
-    if (documents.length > 0 && !selectedDoc) {
-      setSelectedDoc(documents[0]);
-    }
-  }, [documents, selectedDoc]);
 
   // Set first prompt as default if exists
   useEffect(() => {
@@ -671,107 +538,23 @@ export function ClientTabs({ client, prompts, documents, people }: Props) {
 
       {/* Documents Tab */}
       <TabsContent value="documents" className="outline-none">
-        <Card className="border border-border/50 min-h-[60vh]">
-          <CardContent className="p-6 flex flex-col lg:flex-row gap-6">
-            {/* Sidebar list */}
-            <div className="w-full lg:w-1/3 space-y-3">
-              <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">Arquivos na Pasta</h3>
-              <div className="rounded-xl border border-border/50 divide-y divide-border/40 overflow-hidden bg-muted/10 max-h-[50vh] overflow-y-auto">
-                {documents.length === 0 ? (
-                  <p className="p-6 text-center text-sm text-muted-foreground italic">Nenhum arquivo encontrado na pasta deste cliente.</p>
-                ) : (
-                  documents.map((doc) => {
-                    const isSelected = selectedDoc?.id === doc.id;
-                    return (
-                      <button
-                        key={doc.id}
-                        onClick={() => setSelectedDoc(doc)}
-                        className={`w-full text-left p-3.5 flex items-center justify-between transition-all hover:bg-muted/40 outline-none ${
-                          isSelected ? "bg-primary/5 border-l-2 border-primary" : ""
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0 pr-2">
-                          {doc.isMarkdown ? (
-                            <FileText className="h-4 w-4 shrink-0 text-muted-foreground/70" />
-                          ) : (
-                            <File className="h-4 w-4 shrink-0 text-muted-foreground/70" />
-                          )}
-                          <div className="min-w-0">
-                            <p className={`text-sm font-medium truncate ${isSelected ? "text-primary font-semibold" : "text-foreground"}`}>
-                              {doc.title}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-mono flex-wrap">
-                              <Calendar className="h-3 w-3" /> {fmtDate(doc.updatedAt)}
-                              {!doc.isMarkdown && (
-                                <span className="bg-muted px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wider">
-                                  {doc.extension}
-                                </span>
-                              )}
-                              {doc.folder && (
-                                <span className="bg-muted px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wider">
-                                  {doc.folder}
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                        <ChevronRight className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : "text-muted-foreground/60"}`} />
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+        <Card className="border border-border/50">
+          <CardContent className="p-10 flex flex-col items-center justify-center text-center gap-3 min-h-[40vh]">
+            <BookOpen className="h-10 w-10 text-muted-foreground/50" />
+            <div>
+              <p className="font-medium text-foreground">Os documentos deste cliente ficam no Google Drive</p>
+              <p className="text-sm text-muted-foreground mt-1">Contratos, propostas e outros arquivos são organizados por pasta lá — abra o vault e navegue até a pasta do cliente.</p>
             </div>
-
-            {/* Viewer Pane */}
-            <div className="flex-1 min-h-[45vh]">
-              {selectedDoc ? (
-                <div className="border border-border/40 rounded-xl p-6 bg-card flex flex-col h-full shadow-xs">
-                  <div className="flex items-center gap-2 border-b border-border/30 pb-4 mb-4">
-                    {selectedDoc.isMarkdown ? (
-                      <FileText className="h-5 w-5 text-primary" />
-                    ) : (
-                      <File className="h-5 w-5 text-primary" />
-                    )}
-                    <div>
-                      <h4 className="font-semibold text-foreground text-base">{selectedDoc.title}</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
-                        Modificado: {fmtDate(selectedDoc.updatedAt)}
-                        {selectedDoc.folder && (
-                          <span className="bg-muted px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider">
-                            {selectedDoc.folder}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  {selectedDoc.isMarkdown ? (
-                    <div className="prose dark:prose-invert max-w-none text-foreground/90 overflow-y-auto max-h-[50vh] pr-2">
-                      {parseMarkdown(selectedDoc.body)}
-                    </div>
-                  ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center py-12">
-                      <File className="h-10 w-10 text-muted-foreground/50" />
-                      <p className="text-sm text-muted-foreground">
-                        Arquivo <span className="font-medium text-foreground">.{selectedDoc.extension}</span> — a pré-visualização não é suportada aqui.
-                      </p>
-                      {selectedDoc.path && (
-                        <OpenPathButton
-                          path={selectedDoc.path}
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                        >
-                          Abrir no aplicativo padrão <ExternalLink className="h-3.5 w-3.5" />
-                        </OpenPathButton>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="border border-border/20 border-dashed rounded-xl p-8 text-center text-muted-foreground flex items-center justify-center h-full min-h-[300px]">
-                  Selecione um documento da lista para visualizar.
-                </div>
-              )}
-            </div>
+            {driveLink ? (
+              <OpenLinkButton
+                href={driveLink}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline mt-2"
+              >
+                Abrir vault no Google Drive <ExternalLink className="h-3.5 w-3.5" />
+              </OpenLinkButton>
+            ) : (
+              <p className="text-xs text-muted-foreground italic mt-2">Vault do Drive não configurado.</p>
+            )}
           </CardContent>
         </Card>
       </TabsContent>

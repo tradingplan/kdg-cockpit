@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { BookOpen, Calendar, Search, FileText, File, ChevronRight, ExternalLink } from "lucide-react";
 import { OpenPathButton } from "@/components/obsidian/open-path-button";
 
-interface ObsidianDocument {
+interface LocalDocument {
   id: string;
   title: string;
   body: string;
@@ -24,7 +24,7 @@ interface ClientInfo {
 }
 
 interface Props {
-  initialDocuments: ObsidianDocument[];
+  initialDocuments: LocalDocument[];
   clients: ClientInfo[];
 }
 
@@ -155,9 +155,9 @@ function fmtDate(d: Date | string) {
   });
 }
 
-export function DocumentosClient({ initialDocuments, clients }: Props) {
-  const [documents, setDocuments] = useState<ObsidianDocument[]>(initialDocuments);
-  const [selectedDoc, setSelectedDoc] = useState<ObsidianDocument | null>(null);
+export function LocalDocumentsClient({ initialDocuments, clients }: Props) {
+  const [documents] = useState<LocalDocument[]>(initialDocuments);
+  const [selectedDoc, setSelectedDoc] = useState<LocalDocument | null>(null);
   const [activeFolder, setActiveFolder] = useState<string>("all");
   const [search, setSearch] = useState("");
 
@@ -196,16 +196,17 @@ export function DocumentosClient({ initialDocuments, clients }: Props) {
     } else {
       setSelectedDoc(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeFolder, search, documents]);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <BookOpen className="h-6 w-6 text-primary" /> Central de Documentação
+          <BookOpen className="h-6 w-6 text-primary" /> Documentos Locais
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Documentos e arquivos organizados por pasta do Obsidian Vault
+          Lidos direto do vault do Obsidian no seu disco — só funciona rodando localmente
         </p>
       </div>
 

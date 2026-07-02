@@ -13,8 +13,8 @@ export function GCalConnectButton({ connected }: { connected: boolean }) {
 
   async function handleDisconnect() {
     const ok = await confirm({
-      title: "Desconectar Google Calendar?",
-      description: "Tem a certeza que deseja desconectar o Google Calendar? Isso desativará as sincronizações nos projetos.",
+      title: "Desconectar conta Google?",
+      description: "Tem a certeza que deseja desconectar a conta Google? Isso desativará as sincronizações do Calendar e o acesso aos documentos do Drive.",
       confirmText: "Desconectar",
       variant: "destructive",
     });
@@ -35,7 +35,7 @@ export function GCalConnectButton({ connected }: { connected: boolean }) {
         disabled={loading}
         onClick={() => signIn("google", { callbackUrl: "/dashboard/settings" })}
       >
-        {connected ? "Reconectar Google Calendar" : "Conectar Google Calendar"}
+        {connected ? "Reconectar conta Google" : "Conectar conta Google"}
       </Button>
 
       {connected && (

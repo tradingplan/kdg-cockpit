@@ -148,7 +148,7 @@ export function ToolsClient({ tools: initialTools }: { tools: Tool[] }) {
           <p className="text-sm text-muted-foreground">Nenhuma ferramenta encontrada.</p>
         </div>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {filtered.map((t) => {
             const gradientIndex = t.name.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
             const gradient = GRADIENTS[gradientIndex % GRADIENTS.length];

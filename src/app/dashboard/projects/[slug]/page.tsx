@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
-import { getObsidianPrompts } from "@/lib/obsidian";
 import { ProjectTabs } from "@/components/projects/project-tabs";
 import { ProjectFormDialog } from "@/components/projects/project-form-dialog";
 import { Button } from "@/components/ui/button";
@@ -50,10 +49,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   if (!project) notFound();
 
-  const [people, obsidianPrompts] = await Promise.all([
-    prisma.person.findMany({ orderBy: { name: "asc" } }),
-    getObsidianPrompts(project.clientRef?.slug || undefined),
-  ]);
+  const people = await prisma.person.findMany({ orderBy: { name: "asc" } });
 
   const credentials = project.credentials.map((c) => ({
     ...c,
@@ -61,65 +57,28 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     passwordEnc: undefined as unknown as string,
   }));
 
-  let prompts: any[] = [];
-  let allPrompts: any[] = [];
-
-  if (obsidianPrompts.length === 0 && !process.env.OBSIDIAN_VAULT_PATH) {
-    const allRawPrompts = await prisma.prompt.findMany({
-      orderBy: { title: "asc" },
-      include: {
-        projects: {
-          include: {
-            project: {
-              select: { id: true, name: true, color: true },
-            },
+  const allRawPrompts = await prisma.prompt.findMany({
+    orderBy: { title: "asc" },
+    include: {
+      projects: {
+        include: {
+          project: {
+            select: { id: true, name: true, color: true },
           },
         },
       },
-    });
+    },
+  });
 
-    allPrompts = allRawPrompts.map((p) => ({
-      ...p,
-      tags: JSON.parse(p.tags) as string[],
-      projects: p.projects.map((proj) => proj.project),
-    }));
+  const allPrompts = allRawPrompts.map((p) => ({
+    ...p,
+    tags: JSON.parse(p.tags) as string[],
+    projects: p.projects.map((proj) => proj.project),
+  }));
 
-    prompts = allPrompts.filter((p) =>
-      project.prompts.some((pp) => pp.promptId === p.id)
-    );
-  } else {
-    const promptIds = obsidianPrompts.map((p) => p.id);
-    const relations = await prisma.projectPrompt.findMany({
-      where: { promptId: { in: promptIds } },
-      include: {
-        project: {
-          select: { id: true, name: true, color: true },
-        },
-      },
-    });
-
-    const relationsByPromptId: Record<string, any[]> = {};
-    relations.forEach((rel) => {
-      if (!relationsByPromptId[rel.promptId]) {
-        relationsByPromptId[rel.promptId] = [];
-      }
-      relationsByPromptId[rel.promptId].push(rel.project);
-    });
-
-    allPrompts = obsidianPrompts.map((p) => ({
-      id: p.id,
-      title: p.title,
-      body: p.body,
-      tags: p.tags,
-      model: p.model,
-      updatedAt: p.updatedAt.toISOString(),
-      projects: (relationsByPromptId[p.id] || []) as { id: string; name: string; color: string }[],
-    }));
-
-    prompts = allPrompts.filter((p) =>
-      p.projects.some((proj: { id: string }) => proj.id === project.id)
-    );
-  }
+  const prompts = allPrompts.filter((p) =>
+    project.prompts.some((pp) => pp.promptId === p.id)
+  );
 
   const events = project.events.map((e) => ({
     ...e,

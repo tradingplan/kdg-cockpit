@@ -10,6 +10,7 @@ import {
   Users,
   BookMarked,
   BookOpen,
+  HardDrive,
   CalendarDays,
   CreditCard,
   Settings,
@@ -22,6 +23,7 @@ import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SyncVaultButton } from "@/components/obsidian/sync-vault-button";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -29,14 +31,15 @@ const nav = [
   { href: "/dashboard/projects", label: "Projetos", icon: FolderKanban },
   { href: "/dashboard/people", label: "Pessoas", icon: Users },
   { href: "/dashboard/prompts", label: "Prompts", icon: BookMarked },
-  { href: "/dashboard/documentos", label: "Documentos", icon: BookOpen },
+  { href: "/dashboard/documentos", label: "Google Drive", icon: BookOpen },
+  { href: "/dashboard/documentos-locais", label: "Documentos Locais", icon: HardDrive },
   { href: "/dashboard/calendar", label: "Calendário", icon: CalendarDays },
   { href: "/dashboard/payments", label: "Pagamentos", icon: CreditCard },
   { href: "/dashboard/tools", label: "Ferramentas", icon: Wrench },
   { href: "/dashboard/settings", label: "Config", icon: Settings },
 ];
 
-export function Sidebar({ companyName }: { companyName: string }) {
+export function Sidebar({ companyName, hasLocalVault }: { companyName: string; hasLocalVault?: boolean }) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -94,6 +97,13 @@ export function Sidebar({ companyName }: { companyName: string }) {
         </button>
       </div>
 
+      {/* Local Vault Sync */}
+      {hasLocalVault && (
+        <div className={cn("px-4 py-2.5 border-b", isCollapsed && "px-2 flex justify-center")}>
+          <SyncVaultButton collapsed={isCollapsed} />
+        </div>
+      )}
+
       {/* Nav Links */}
       <nav className="flex-1 px-2 py-3 space-y-1 overflow-y-auto">
         {nav.map(({ href, label, icon: Icon }) => (
@@ -103,7 +113,7 @@ export function Sidebar({ companyName }: { companyName: string }) {
             title={isCollapsed ? label : undefined}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-              pathname === href || (href !== "/dashboard" && pathname.startsWith(href))
+              pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"))
                 ? "bg-primary text-primary-foreground font-medium"
                 : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
               isCollapsed && "justify-center px-0"

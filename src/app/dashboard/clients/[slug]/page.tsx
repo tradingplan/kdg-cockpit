@@ -4,9 +4,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
-import { getObsidianPrompts, getObsidianDocuments, getClientFolderPath } from "@/lib/obsidian";
 import { ClientTabs } from "@/components/clients/client-tabs";
-import { OpenPathButton } from "@/components/obsidian/open-path-button";
+import { OpenLinkButton } from "@/components/obsidian/open-link-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ChevronLeft, Building2, FolderOpen } from "lucide-react";
@@ -36,10 +35,11 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
 
   if (!client) notFound();
 
-  // Load Obsidian files and personnel lists
-  const [documents, obsidianPrompts, people] = await Promise.all([
-    getObsidianDocuments(client.slug),
-    getObsidianPrompts(client.slug),
+  const [dbPrompts, people] = await Promise.all([
+    prisma.prompt.findMany({
+      where: { OR: [{ clientId: client.id }, { projects: { some: { project: { clientId: client.id } } } }] },
+      orderBy: { updatedAt: "desc" },
+    }),
     prisma.person.findMany({ orderBy: { name: "asc" } }),
   ]);
 
@@ -65,17 +65,14 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
     projects: decryptedProjects,
   };
 
-  const prompts = obsidianPrompts.map((p) => ({
+  const prompts = dbPrompts.map((p) => ({
     ...p,
+    tags: JSON.parse(p.tags) as string[],
     updatedAt: p.updatedAt.toISOString(),
   }));
 
-  const docs = documents.map((d) => ({
-    ...d,
-    updatedAt: d.updatedAt.toISOString(),
-  }));
-
-  const folderPath = getClientFolderPath(client.slug);
+  const vaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID;
+  const driveLink = vaultFolderId ? `https://drive.google.com/drive/folders/${vaultFolderId}` : null;
 
   return (
     <div className="space-y-6">
@@ -104,10 +101,10 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
             <p className="text-xs font-mono text-muted-foreground mt-1">Slug: {client.slug}</p>
           </div>
         </div>
-        {folderPath && (
-          <OpenPathButton path={folderPath} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
-            <FolderOpen className="h-4 w-4" /> Abrir pasta
-          </OpenPathButton>
+        {driveLink && (
+          <OpenLinkButton href={driveLink} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
+            <FolderOpen className="h-4 w-4" /> Abrir vault no Drive
+          </OpenLinkButton>
         )}
       </div>
 
@@ -115,7 +112,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
       <ClientTabs
         client={mappedClient}
         prompts={prompts}
-        documents={docs}
+        driveLink={driveLink}
         people={people}
       />
     </div>

@@ -1,15 +1,15 @@
-# Configuração do Google OAuth & Calendário
+# Configuração do Google OAuth, Calendário e Drive
 
-Este guia fornece o passo a passo completo para configurar as credenciais do Google OAuth necessárias para o login de usuário e sincronização com o Google Calendar no **KDG Labs Cockpit**, tanto para testes locais (`localhost`) quanto para produção na Vercel (`https://kdg-labs-cockpit.vercel.com`).
+Este guia fornece o passo a passo completo para configurar as credenciais do Google OAuth necessárias para o login de usuário, sincronização com o Google Calendar e leitura/escrita do vault de documentos no Google Drive no **KDG Labs Cockpit**, tanto para testes locais (`localhost`) quanto para produção na Vercel (`https://kdg-labs-cockpit.vercel.com`).
 
 ---
 
 ## 🚀 Visão Geral
 
-O KDG Labs Cockpit utiliza o **NextAuth v5** com banco de dados SQLite (em desenvolvimento) e PostgreSQL (em produção) para autenticar o administrador. O mesmo login de administrador com escopo estendido é usado para ler/escrever eventos no Google Calendar.
+O KDG Labs Cockpit utiliza o **NextAuth v5** com banco de dados PostgreSQL (Neon, o mesmo em desenvolvimento e produção) para autenticar o administrador. O mesmo login de administrador com escopo estendido é usado para ler/escrever eventos no Google Calendar e para espelhar os Prompts numa pasta do Google Drive — a Vercel roda em containers sem acesso ao disco local, então o vault não pode ser lido via caminho de arquivo local (`OBSIDIAN_VAULT_PATH`) em produção. Por isso o Cockpit nunca lê o Drive ao vivo para renderizar páginas: Prompts vêm sempre do banco de dados, e Documentos é só um link pra pasta no Drive.
 
 Para que tudo funcione, precisamos configurar:
-1. **Google Calendar API** habilitada no Google Cloud.
+1. **Google Calendar API** e **Google Drive API** habilitadas no Google Cloud.
 2. **Tela de Consentimento OAuth (OAuth Consent Screen)** com usuários de teste permitidos.
 3. **Credenciais do Cliente OAuth 2.0** com as URIs de redirecionamento corretas.
 4. **Variáveis de Ambiente** configuradas localmente e na Vercel.
@@ -26,10 +26,10 @@ Para que tudo funcione, precisamos configurar:
 
 ---
 
-### Passo 2: Habilitar a API do Google Calendar
+### Passo 2: Habilitar as APIs do Google Calendar e do Google Drive
 1. No menu lateral esquerdo do Google Cloud Console, vá em **APIs & Services** (APIs e Serviços) > **Library** (Biblioteca).
-2. Pesquise por `Google Calendar API`.
-3. Clique no resultado retornado e depois no botão **Enable** (Ativar).
+2. Pesquise por `Google Calendar API`, clique no resultado e depois no botão **Enable** (Ativar).
+3. Repita o processo pesquisando por `Google Drive API` e clique em **Enable** (Ativar).
 
 ---
 
@@ -45,13 +45,14 @@ Como o aplicativo é para uso pessoal/administrativo de um único usuário (`ALL
    - **Developer contact information**: Seu endereço de e-mail.
 5. Clique em **Save and Continue** (Salvar e Continuar).
 6. **Scopes (Escopos)**:
-   - O aplicativo necessita ler o e-mail e gerenciar o calendário do usuário.
+   - O aplicativo necessita ler o e-mail, gerenciar o calendário e ler/escrever arquivos no Drive do usuário.
    - Clique em **Add or Remove Scopes** (Adicionar ou Remover Escopos).
    - Adicione os seguintes escopos da lista (ou pesquise-os):
      - `.../auth/userinfo.email` (E-mail da conta do usuário)
      - `.../auth/userinfo.profile` (Perfil básico do usuário)
      - `openid` (Autenticação do usuário)
      - `https://www.googleapis.com/auth/calendar` (Gerenciar calendários do usuário - escopo vindo da API do Calendar)
+     - `https://www.googleapis.com/auth/drive` (Ler e escrever arquivos no Drive do usuário - escopo vindo da API do Drive; é sensível, mas como o app roda em "Testing" com usuários de teste declarados, não exige verificação do Google)
    - Clique em **Update** (Atualizar) e depois em **Save and Continue**.
 7. **Test Users (Usuários de teste)**:
    - **CRÍTICO:** Como o app está em modo de testes, apenas contas cadastradas aqui conseguirão fazer login.
@@ -105,7 +106,28 @@ AUTH_GOOGLE_SECRET="COLE_AQUI_O_CLIENT_SECRET"
 # Devem ser preenchidas com os mesmos valores acima
 GOOGLE_CLIENT_ID="COLE_AQUI_O_CLIENT_ID"
 GOOGLE_CLIENT_SECRET="COLE_AQUI_O_CLIENT_SECRET"
+
+# ID da pasta raiz do vault no Google Drive (usada pelo link de Documentos, pelo espelhamento de Prompts e pelo botão de sincronizar)
+GOOGLE_DRIVE_VAULT_FOLDER_ID="COLE_AQUI_O_ID_DA_PASTA"
 ```
+
+### Como obter o `GOOGLE_DRIVE_VAULT_FOLDER_ID`
+1. Abra no navegador a pasta do Google Drive que contém o vault (a mesma estrutura de pastas por cliente que hoje existe localmente: `Cliente/Prompts`, `Cliente/Contratos`, etc.).
+2. A URL da pasta tem o formato `https://drive.google.com/drive/folders/<ID_DA_PASTA>` — copie o trecho `<ID_DA_PASTA>`.
+3. Cole esse valor em `GOOGLE_DRIVE_VAULT_FOLDER_ID` no `.env` local e nas variáveis de ambiente da Vercel.
+
+**Importante:** o Cockpit não lê o conteúdo do Drive ao vivo em nenhuma página — isso já causou o erro `invalid_grant` toda vez que o token OAuth expirava (o app está em modo "Testing", então o `refresh_token` expira sozinho a cada ~7 dias). Por isso:
+- **Documentos** é só um link "Abrir no Google Drive" pra pasta acima — não depende de OAuth, funciona mesmo com o token expirado.
+- **Prompts** lê sempre do banco de dados (Postgres/Neon). Criar/editar/excluir um Prompt pelo Cockpit tenta espelhar o arquivo `.md` no Drive, mas isso é best-effort: se falhar (token expirado, etc.), o Prompt salva normalmente no banco mesmo assim.
+
+Se `GOOGLE_DRIVE_VAULT_FOLDER_ID` não estiver configurada, a tela de Documentos mostra uma mensagem de "não configurado" e o espelhamento de Prompts no Drive simplesmente não acontece (nenhum comportamento quebra por causa disso).
+
+### `OBSIDIAN_VAULT_PATH`: só no `.env` local, nunca na Vercel
+O Cockpit **não sincroniza automaticamente** o vault local com o Drive — o vault local no Obsidian continua sendo a fonte da verdade, e o Drive é um snapshot que você atualiza manualmente quando quiser ver o conteúdo fora do ambiente local. Essa atualização é feita pelo botão "Sincronizar Vault" no topo do menu lateral, que só aparece quando `OBSIDIAN_VAULT_PATH` está configurado (aponta pro caminho do vault no seu disco, ex: `D:/kb_obsidian/kdg-labs-cockpit`).
+
+Esse botão também atualiza o banco de dados: qualquer arquivo `.md` dentro de uma pasta `Prompts` local é espelhado como Prompt no banco (assim, prompts criados direto no Obsidian, sem passar pelo Cockpit, aparecem na lista depois de sincronizar).
+
+Por isso, `OBSIDIAN_VAULT_PATH` deve existir **só no `.env` local** — nunca nas variáveis de ambiente da Vercel, já que lá não há disco local pra ler. O botão de sincronizar só cria/atualiza arquivos e pastas no Drive; ele nunca apaga nada lá, e nunca sobrescreve um arquivo do Drive mais recente que a versão local (isso evita perder uma edição de Prompt feita pelo próprio Cockpit enquanto você estava fora do ambiente local).
 
 ---
 
@@ -118,10 +140,14 @@ GOOGLE_CLIENT_SECRET="COLE_AQUI_O_CLIENT_SECRET"
    ```
 2. Acesse `http://localhost:3000/login` e tente fazer login usando o botão "Entrar com Google".
 3. Use a conta de e-mail declarada em `ALLOWED_EMAIL` e cadastrada em **Test Users**.
-4. Conceda as permissões adicionais (incluindo acesso ao Google Calendar) na tela de consentimento que abrir.
+4. Conceda as permissões adicionais (incluindo acesso ao Google Calendar e ao Google Drive) na tela de consentimento que abrir.
+5. Se a conta já estava conectada antes desta mudança (só com escopo de Calendar), vá em **Configurações** e clique em "Reconectar conta Google" para conceder o novo escopo do Drive.
 
 ### Em Produção (Vercel):
 1. Acesse o painel da Vercel para o seu projeto `kdg-labs-cockpit`.
 2. Vá em **Settings** > **Environment Variables** e cadastre as variáveis listadas acima com seus respectivos valores.
 3. Efetue um novo deploy para carregar as alterações.
 4. Acesse `https://kdg-labs-cockpit.vercel.com/login` e faça o login seguro.
+
+### ⚠️ Nota sobre apps em modo "Testing"
+Enquanto a tela de consentimento OAuth estiver em modo **Testing** (não publicada/verificada), o Google expira o `refresh_token` a cada 7 dias. Isso já valia para o Calendar e agora vale também para o Drive: se a sincronização parar de funcionar depois de uma semana sem uso, basta ir em **Configurações** e clicar em "Reconectar conta Google" novamente.

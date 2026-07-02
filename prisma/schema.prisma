@@ -143,6 +143,8 @@ model Prompt {
   body      String
   tags      String          @default("[]")
   model     String?
+  clientId  String?
+  client    Client?         @relation(fields: [clientId], references: [id], onDelete: SetNull)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
   projects  ProjectPrompt[]
@@ -221,6 +223,7 @@ model Client {
   updatedAt      DateTime               @updatedAt
   projects       Project[]
   representatives ClientRepresentative[]
+  prompts        Prompt[]
 }
 
 model ClientRepresentative {
