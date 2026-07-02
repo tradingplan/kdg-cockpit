@@ -6,20 +6,21 @@ https://tradingplan@github.com/tradingplan/kdg-labs-cockpit.git
 github token:
 
 TEMA
-MX-Brutalist
-https://tweakcn.com/themes/cmllfu8oc000004l1a0tidj2g
 
 VERCEL
 https://kdg-labs-cockpit.vercel.app/
 
 Roadmap
-- Prompt: Adicionar prompt para pedir pagamento
-- Ferramentas: Adicionar tela com links para ferramentas de trabalho, organizados em categorias de tags. Ex: websites, serviços, IAs, Receita, Nota fiscal, etc...É um central de links úteis.
-- Pomodoro: Adicionar ferramenta de pomodoro para contar trabalho em determinado projeto, com estatísticas por projeto. 
-- Dashboard: Adicionar métricas. Ex: total pago, total a receber, número de projetos, número de pessoas, número de prompts
-- Área de documentação: Adicionar área para documentação dos projetos. Ex: documentação técnica, documentação de negócio, propostas, contratos, etc...
-- Relatórios: Adicionar área para relatórios. Ex: relatórios mensais, relatórios trimestrais, relatórios anuais, etc...
-- [FEITO] Conectar com Google Drive para usar como repositório de arquivos do vault (Documentos e Prompts agora leem/escrevem via Google Drive API em vez do disco local, ver docs/google-oauth-setup.md).
+- [x] Prompt: Adicionar prompt para pedir pagamento
+- [x] Ferramentas: Adicionar tela com links para ferramentas de trabalho, organizados em categorias de tags. Ex: websites, serviços, IAs, Receita, Nota fiscal, etc...É um central de links úteis.
+- [x] Pomodoro: Adicionar ferramenta de pomodoro para contar trabalho em determinado projeto, com estatísticas por projeto. 
+- [x] Dashboard: Adicionar métricas. Ex: total pago, total a receber, número de projetos, número de pessoas, número de prompts
+- [x] Área de documentação: Adicionar área para documentação dos projetos. Ex: documentação técnica, documentação de negócio, propostas, contratos, etc...
+- [x] Relatórios: Adicionar área para relatórios. Ex: relatórios mensais, relatórios trimestrais, relatórios anuais, etc...
+- [x] Conectar com Google Drive para usar como repositório de arquivos do vault (Documentos e Prompts agora leem/escrevem via Google Drive API em vez do disco local, ver docs/google-oauth-setup.md).
+- [x] Clientes: Adicionar tela com lista de clientes com seus respectivos projetos, links, pessoas, prompts, documentos, calendário e pagamentos.
+
+
 
 
 
