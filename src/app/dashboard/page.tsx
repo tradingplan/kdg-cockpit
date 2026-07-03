@@ -70,8 +70,6 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
-        <OverviewFlowchart />
-
         {/* Recent projects */}
         <Card>
           <CardHeader>
@@ -120,6 +118,11 @@ export default async function DashboardPage() {
             ))}
           </CardContent>
         </Card>
+      </div>
+
+      {/* Operation Map (Full Width) */}
+      <div className="w-full">
+        <OverviewFlowchart />
       </div>
     </div>
   );
