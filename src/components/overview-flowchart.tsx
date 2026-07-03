@@ -4,16 +4,35 @@ import { useEffect, useId, useRef } from "react";
 import mermaid from "mermaid";
 
 const chart = `flowchart TD
-    A[Clientes] --> B[Projetos]
-    A --> J[Credenciais]
-    B --> J[Credenciais]
-    B --> C[Links Úteis]
-    B --> D[Pagamentos]
-    B --> E[Prompts]
-    B --> F[Documentos]
-    B --> G[Calendário]
-    H[Pessoas] --> A
-    A --> I[Visão Geral]
+    subgraph Obsidian [Obsidian Vault]
+        O1["global-prompts/ (Modelos)"]
+        O2["Pastas de Clientes (Notas/Docs)"]
+    end
+
+    subgraph Cockpit [Cockpit App]
+        A[Clientes] -->|Possui| B[Projetos]
+        H[Pessoas] -->|Vinculado a| B
+        
+        A --> J[Credenciais]
+        B --> J[Credenciais]
+        
+        B --> C[Links Úteis]
+        B --> D[Pagamentos]
+        B --> G[Calendário]
+        
+        P1[Banco de Prompts]
+        P2[Prompts do Projeto]
+        F[Documentos Locais]
+    end
+
+    %% Conexões Obsidian e App
+    O1 <-->|Sync| P1
+    O2 <-->|Sync| F
+    A -->|Visualiza| F
+    
+    %% Cópia de Prompts
+    P1 -->|Copiar e Personalizar| P2
+    B -->|Contém| P2
   `;
 
 export function OverviewFlowchart() {
