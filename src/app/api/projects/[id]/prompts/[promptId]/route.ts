@@ -12,6 +12,12 @@ export async function DELETE(
         projectId_promptId: { projectId, promptId },
       },
     });
+
+    const prompt = await prisma.prompt.findUnique({ where: { id: promptId } });
+    if (prompt && !prompt.isGlobal) {
+      await prisma.prompt.delete({ where: { id: promptId } }).catch(() => {});
+    }
+
     return new NextResponse(null, { status: 204 });
   } catch {
     return new NextResponse(null, { status: 204 });

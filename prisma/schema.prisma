@@ -146,6 +146,8 @@ model Prompt {
   tags      String          @default("[]")
   model     String?
   clientId  String?
+  isGlobal  Boolean         @default(false)
+  folder    String?
   client    Client?         @relation(fields: [clientId], references: [id], onDelete: SetNull)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt

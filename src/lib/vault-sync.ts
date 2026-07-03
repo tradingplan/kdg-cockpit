@@ -79,7 +79,9 @@ async function upsertPromptFromLocalFile(
   localPath: string,
   filename: string,
   stats: SyncStats,
-  clientSlug: string | null
+  clientSlug: string | null,
+  isGlobal: boolean = false,
+  folder: string | null = null
 ): Promise<void> {
   try {
     const content = await fs.readFile(localPath, "utf-8");
@@ -93,8 +95,8 @@ async function upsertPromptFromLocalFile(
 
     await prisma.prompt.upsert({
       where: { id },
-      create: { id, title, body: body.trim(), tags, model, clientId },
-      update: { title, body: body.trim(), tags, model, clientId },
+      create: { id, title, body: body.trim(), tags, model, clientId, isGlobal, folder },
+      update: { title, body: body.trim(), tags, model, clientId, isGlobal, folder },
     });
     stats.promptsUpserted++;
   } catch (err) {
@@ -108,7 +110,9 @@ async function syncFolder(
   driveFolderId: string,
   stats: SyncStats,
   isPromptsFolder: boolean = false,
-  clientSlug: string | null = null
+  clientSlug: string | null = null,
+  isGlobalPrompts: boolean = false,
+  globalSubfolder: string | null = null
 ): Promise<void> {
   const entries = await fs.readdir(localDir, { withFileTypes: true });
 
@@ -124,11 +128,31 @@ async function syncFolder(
           driveFolder = { id, name: entry.name, mimeType: FOLDER_MIME, modifiedTime: "", webViewLink: null };
           stats.foldersCreated++;
         }
-        const childIsPromptsFolder = /^prompts/i.test(entry.name);
-        // The first level under the vault root is the client folder; deeper
-        // levels (Prompts/Contratos/etc.) inherit that same client.
-        const childClientSlug = clientSlug === null ? entry.name : clientSlug;
-        await syncFolder(drive, localPath, driveFolder.id, stats, childIsPromptsFolder, childClientSlug);
+        const isGlobalPromptsFolder = clientSlug === null && entry.name.toLowerCase() === "global-prompts";
+        const childIsGlobalPrompts = isGlobalPrompts || isGlobalPromptsFolder;
+        
+        let childGlobalSubfolder = globalSubfolder;
+        if (isGlobalPromptsFolder) {
+          childGlobalSubfolder = null;
+        } else if (isGlobalPrompts && globalSubfolder === null) {
+          childGlobalSubfolder = entry.name;
+        }
+
+        const isGlobalArea = entry.name.toLowerCase().startsWith("global-");
+        const childClientSlug = clientSlug === null 
+          ? (isGlobalArea ? null : entry.name) 
+          : clientSlug;
+
+        await syncFolder(
+          drive,
+          localPath,
+          driveFolder.id,
+          stats,
+          childIsGlobalPrompts,
+          childClientSlug,
+          childIsGlobalPrompts,
+          childGlobalSubfolder
+        );
       } catch (err) {
         stats.errors.push(`${localPath}: ${err instanceof Error ? err.message : String(err)}`);
       }
@@ -137,7 +161,7 @@ async function syncFolder(
 
     const isMarkdown = entry.name.endsWith(".md");
     if (isPromptsFolder && isMarkdown) {
-      await upsertPromptFromLocalFile(localPath, entry.name, stats, clientSlug);
+      await upsertPromptFromLocalFile(localPath, entry.name, stats, clientSlug, isGlobalPrompts, globalSubfolder);
     }
 
     try {

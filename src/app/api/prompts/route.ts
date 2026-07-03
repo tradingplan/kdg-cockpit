@@ -9,6 +9,7 @@ const schema = z.object({
   body: z.string().min(1, "Obrigatório"),
   tags: z.array(z.string()).default([]),
   model: z.string().optional(),
+  folder: z.string().optional().nullable(),
   projectIds: z.array(z.string()).optional(),
 });
 
@@ -27,6 +28,7 @@ const projectSelect = {
 
 export async function GET() {
   const dbPrompts = await prisma.prompt.findMany({
+    where: { isGlobal: true },
     orderBy: { updatedAt: "desc" },
     include: {
       client: { select: { slug: true } },
@@ -58,17 +60,6 @@ export async function POST(req: Request) {
 
   const id = toSlug(data.title);
 
-  let clientId: string | null = null;
-  let clientSlug: string | null = null;
-  if (data.projectIds && data.projectIds.length > 0) {
-    const proj = await prisma.project.findFirst({
-      where: { id: { in: data.projectIds } },
-      include: { clientRef: true },
-    });
-    clientId = proj?.clientId ?? null;
-    clientSlug = proj?.clientRef?.slug ?? null;
-  }
-
   const prompt = await prisma.prompt.upsert({
     where: { id },
     create: {
@@ -77,20 +68,18 @@ export async function POST(req: Request) {
       body: data.body,
       tags: JSON.stringify(data.tags),
       model: data.model || null,
-      clientId,
-      projects: data.projectIds
-        ? { create: data.projectIds.map((projectId) => ({ projectId })) }
-        : undefined,
+      clientId: null,
+      isGlobal: true,
+      folder: data.folder || null,
     },
     update: {
       title: data.title,
       body: data.body,
       tags: JSON.stringify(data.tags),
       model: data.model || null,
-      clientId: data.projectIds ? clientId : undefined,
-      projects: data.projectIds
-        ? { deleteMany: {}, create: data.projectIds.map((projectId) => ({ projectId })) }
-        : undefined,
+      clientId: null,
+      isGlobal: true,
+      folder: data.folder || null,
     },
     include: {
       projects: { include: { project: projectSelect } },
@@ -104,7 +93,7 @@ export async function POST(req: Request) {
   const userId = session?.user?.id;
   if (vaultFolderId && userId) {
     try {
-      await saveObsidianPrompt(userId, clientSlug, id, data.title, data.body, data.tags, data.model || null);
+      await saveObsidianPrompt(userId, null, id, data.title, data.body, data.tags, data.model || null, data.folder || null);
     } catch (err) {
       console.error("Failed to mirror prompt to Google Drive:", err);
     }

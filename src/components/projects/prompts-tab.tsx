@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Plus, Pencil, Trash2, Copy, Check, Link2, FilePlus2 } from "lucide-react";
 
 type PromptProject = { id: string; name: string; color: string };
-type Prompt = { id: string; title: string; body: string; tags: string[]; model: string | null; updatedAt: Date | string; projects: PromptProject[] };
+type Prompt = { id: string; title: string; body: string; tags: string[]; model: string | null; isGlobal?: boolean; folder?: string | null; updatedAt: Date | string; projects: PromptProject[] };
 
 const createSchema = z.object({
   title: z.string().min(1, "Obrigatório"),
@@ -59,15 +59,17 @@ export function PromptsTab({
 
   // Filter prompts NOT currently linked to this project
   const availableToLink = allPrompts.filter(
-    (ap) => !prompts.some((p) => p.id === ap.id)
+    (ap) => !prompts.some((p) => p.id === `${ap.id}-${projectId}`)
   );
 
   async function refresh() {
-    const res = await fetch("/api/prompts");
-    const data = (await res.json()) as Prompt[];
-    setAllPrompts(data);
-    const linked = data.filter((p) => p.projects.some((proj) => proj.id === projectId));
-    setPrompts(linked);
+    const resAll = await fetch("/api/prompts");
+    const dataAll = (await resAll.json()) as Prompt[];
+    setAllPrompts(dataAll);
+
+    const resLinked = await fetch(`/api/projects/${projectId}/prompts`);
+    const dataLinked = (await resLinked.json()) as Prompt[];
+    setPrompts(dataLinked);
   }
 
   async function handleLink() {

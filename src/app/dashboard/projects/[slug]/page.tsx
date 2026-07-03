@@ -66,6 +66,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   });
 
   const allRawPrompts = await prisma.prompt.findMany({
+    where: { isGlobal: true },
     orderBy: { title: "asc" },
     include: {
       projects: {

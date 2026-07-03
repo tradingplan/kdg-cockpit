@@ -11,19 +11,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Pencil, Trash2, Copy, Check, Files, ChevronRight } from "lucide-react";
+import { Plus, Pencil, Trash2, Copy, Check, Files, ChevronRight, Folder } from "lucide-react";
 
-type Project = { id: string; name: string; color: string };
-type ClientInfo = { id: string; name: string; slug: string };
 type Prompt = {
   id: string;
   title: string;
   body: string;
   tags: string[];
   model: string | null;
+  folder: string | null;
   updatedAt: Date | string;
-  projects: Project[];
-  clientSlug: string | null;
 };
 
 const schema = z.object({
@@ -31,17 +28,15 @@ const schema = z.object({
   body: z.string().min(1, "Obrigatório"),
   tagsRaw: z.string().optional(),
   model: z.string().optional(),
-  projectIds: z.array(z.string()).default([]),
+  folder: z.string().optional().nullable(),
 });
 type FormData = z.infer<typeof schema>;
 
 function PromptDialog({
   prompt,
-  projects,
   onDone,
 }: {
   prompt?: Prompt;
-  projects: Project[];
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -54,9 +49,9 @@ function PromptDialog({
           body: prompt.body,
           tagsRaw: prompt.tags.join(", "),
           model: prompt.model ?? "",
-          projectIds: prompt.projects.map((p) => p.id),
+          folder: prompt.folder ?? "",
         }
-      : { projectIds: [] },
+      : { title: "", body: "", tagsRaw: "", model: "", folder: "" },
   });
 
   useEffect(() => {
@@ -68,9 +63,9 @@ function PromptDialog({
               body: prompt.body,
               tagsRaw: prompt.tags.join(", "),
               model: prompt.model ?? "",
-              projectIds: prompt.projects.map((p) => p.id),
+              folder: prompt.folder ?? "",
             }
-          : { title: "", body: "", tagsRaw: "", model: "", projectIds: [] }
+          : { title: "", body: "", tagsRaw: "", model: "", folder: "" }
       );
     }
   }, [open, prompt, reset]);
@@ -87,7 +82,7 @@ function PromptDialog({
         body: data.body,
         tags,
         model: data.model || undefined,
-        projectIds: data.projectIds,
+        folder: data.folder || null,
       }),
     });
     setLoading(false);
@@ -123,39 +118,23 @@ function PromptDialog({
               <Textarea {...register("body")} rows={10} placeholder="Escreve o prompt aqui..." className="font-mono text-sm" />
               {errors.body && <p className="text-xs text-destructive">{errors.body.message}</p>}
             </div>
-            
-            <div className="space-y-1">
-              <Label>Projetos Vinculados</Label>
-              {projects.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Nenhum projeto ativo disponível.</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-2 mt-1 max-h-36 overflow-y-auto border rounded p-2">
-                  {projects.map((proj) => (
-                    <label key={proj.id} className="flex items-center gap-2 text-xs font-medium cursor-pointer">
-                      <input
-                        type="checkbox"
-                        value={proj.id}
-                        {...register("projectIds")}
-                        className="rounded border-gray-300 text-primary focus:ring-primary h-3.5 w-3.5"
-                      />
-                      <span className="w-2 h-2 rounded-full shrink-0" style={{ background: proj.color }} />
-                      <span className="truncate">{proj.name}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label>Tags (separadas por vírgula)</Label>
-                <Input {...register("tagsRaw")} placeholder="copywriting, social, meta" />
+                <Label>Pasta / Categoria</Label>
+                <Input {...register("folder")} placeholder="Ex: Copywriting, SEO, Imagens" />
               </div>
               <div className="space-y-1">
-                <Label>Modelo</Label>
-                <Input {...register("model")} placeholder="claude-sonnet-4-6, gpt-4o..." />
+                <Label>Modelo Recomendado</Label>
+                <Input {...register("model")} placeholder="Ex: gpt-4o, claude-3-5-sonnet" />
               </div>
             </div>
+
+            <div className="space-y-1">
+              <Label>Tags (separadas por vírgula)</Label>
+              <Input {...register("tagsRaw")} placeholder="copywriting, social, meta" />
+            </div>
+
             <div className="flex justify-end gap-2 pt-1">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
               <Button type="submit" disabled={loading}>{loading ? "A guardar..." : "Guardar"}</Button>
@@ -169,23 +148,20 @@ function PromptDialog({
 
 export function PromptsClient({
   prompts: initial,
-  projects,
-  clients,
 }: {
   prompts: Prompt[];
-  projects: Project[];
-  clients: ClientInfo[];
 }) {
   const [prompts, setPrompts] = useState(initial);
   const [filter, setFilter] = useState("");
-  const [clientFilter, setClientFilter] = useState("all");
+  const [folderFilter, setFolderFilter] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [selected, setSelected] = useState<Prompt | null>(initial[0] ?? null);
   const confirm = useConfirm();
 
   async function refresh() {
     const res = await fetch("/api/prompts");
-    setPrompts(await res.json());
+    const data = await res.json();
+    setPrompts(data);
   }
 
   async function remove(id: string, title: string) {
@@ -214,29 +190,17 @@ export function PromptsClient({
   }
 
   const allTags = Array.from(new Set(prompts.flatMap((p) => p.tags))).sort();
-  const clientOptions = [
-    { slug: "all", name: "Todos", count: prompts.length },
-    { slug: "root", name: "Geral", count: prompts.filter((p) => !p.clientSlug).length },
-    ...clients.map((c) => ({
-      slug: c.slug,
-      name: c.name,
-      count: prompts.filter((p) => p.clientSlug === c.slug).length,
-    })),
-  ];
+  const allFolders = Array.from(new Set(prompts.map((p) => p.folder).filter(Boolean) as string[])).sort();
 
   const filtered = prompts.filter((p) => {
-    if (clientFilter === "root") {
-      if (p.clientSlug) return false;
-    } else if (clientFilter !== "all") {
-      if (p.clientSlug !== clientFilter) return false;
-    }
+    if (folderFilter !== null && p.folder !== folderFilter) return false;
 
     if (!filter) return true;
     return (
       p.tags.includes(filter) ||
       p.title.toLowerCase().includes(filter.toLowerCase()) ||
       p.model?.toLowerCase().includes(filter.toLowerCase()) ||
-      p.projects.some((proj) => proj.name.toLowerCase().includes(filter.toLowerCase()))
+      p.folder?.toLowerCase().includes(filter.toLowerCase())
     );
   });
 
@@ -250,29 +214,42 @@ export function PromptsClient({
     } else {
       setSelected(null);
     }
-  }, [filter, clientFilter, prompts]);
+  }, [filter, folderFilter, prompts]);
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Prompts</h1>
-        <PromptDialog projects={projects} onDone={refresh} />
+        <h1 className="text-2xl font-bold">Banco de Prompts</h1>
+        <PromptDialog onDone={refresh} />
       </div>
 
-      {clientOptions.some((c) => c.slug !== "all" && c.count > 0) && (
+      {allFolders.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted-foreground">Cliente:</span>
-          {clientOptions.map((c) => (
-            <button
-              key={c.slug}
-              onClick={() => setClientFilter(c.slug)}
-              className={`text-xs px-2 py-1 rounded-full border transition-colors ${
-                clientFilter === c.slug ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"
-              }`}
-            >
-              {c.name} ({c.count})
-            </button>
-          ))}
+          <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+            <Folder className="h-3.5 w-3.5" /> Pasta:
+          </span>
+          <button
+            onClick={() => setFolderFilter(null)}
+            className={`text-xs px-3 py-1 rounded-full border transition-colors ${
+              folderFilter === null ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"
+            }`}
+          >
+            Todos ({prompts.length})
+          </button>
+          {allFolders.map((folder) => {
+            const count = prompts.filter((p) => p.folder === folder).length;
+            return (
+              <button
+                key={folder}
+                onClick={() => setFolderFilter(folderFilter === folder ? null : folder)}
+                className={`text-xs px-3 py-1 rounded-full border transition-colors ${
+                  folderFilter === folder ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"
+                }`}
+              >
+                {folder} ({count})
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -322,15 +299,12 @@ export function PromptsClient({
                           {p.title}
                         </p>
                         <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          {p.folder && (
+                            <span className="text-[9px] bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                              <Folder className="h-2 w-2" /> {p.folder}
+                            </span>
+                          )}
                           {p.model && <span className="text-[10px] text-muted-foreground font-mono truncate">{p.model}</span>}
-                          {p.projects.map((proj) => (
-                            <span
-                              key={proj.id}
-                              className="w-1.5 h-1.5 rounded-full shrink-0"
-                              style={{ background: proj.color }}
-                              title={proj.name}
-                            />
-                          ))}
                         </div>
                       </div>
                       <ChevronRight className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : "text-muted-foreground/60"}`} />
@@ -348,25 +322,18 @@ export function PromptsClient({
                 <div className="flex items-start justify-between gap-3 border-b border-border/50 pb-4 mb-4">
                   <div className="min-w-0">
                     <h2 className="text-lg font-semibold text-foreground truncate">{selected.title}</h2>
-                    {selected.model && <p className="text-xs text-muted-foreground font-mono mt-1">{selected.model}</p>}
-                    {selected.projects.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {selected.projects.map((proj) => (
-                          <span
-                            key={proj.id}
-                            className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-background"
-                            style={{ borderColor: proj.color, color: proj.color }}
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: proj.color }} />
-                            {proj.name}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <div className="flex items-center gap-1.5 mt-1">
+                      {selected.folder && (
+                        <Badge variant="secondary" className="text-xs flex items-center gap-1">
+                          <Folder className="h-3 w-3" /> Pasta: {selected.folder}
+                        </Badge>
+                      )}
+                      {selected.model && <span className="text-xs text-muted-foreground font-mono">{selected.model}</span>}
+                    </div>
                     {selected.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {selected.tags.map((tag) => (
-                          <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                          <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
                         ))}
                       </div>
                     )}
@@ -379,7 +346,7 @@ export function PromptsClient({
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => duplicate(selected.id)} title="Duplicar prompt">
                       <Files className="h-4 w-4" />
                     </Button>
-                    <PromptDialog prompt={selected} projects={projects} onDone={refresh} />
+                    <PromptDialog prompt={selected} onDone={refresh} />
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(selected.id, selected.title)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>

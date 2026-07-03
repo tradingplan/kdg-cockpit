@@ -5,10 +5,11 @@ import { auth } from "@/lib/auth";
 import { saveObsidianPrompt, deleteObsidianPrompt } from "@/lib/obsidian";
 
 const schema = z.object({
-  title: z.string().min(1, "Obrigatório"),
-  body: z.string().min(1, "Obrigatório"),
+  title: z.string().min(1, "Obrigatório").optional(),
+  body: z.string().min(1, "Obrigatório").optional(),
   tags: z.array(z.string()).default([]),
   model: z.string().optional(),
+  folder: z.string().optional().nullable(),
   projectIds: z.array(z.string()).optional(),
 });
 
@@ -35,34 +36,23 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   }
   const { data } = parsed;
 
-  if (data.projectIds !== undefined) {
-    await prisma.projectPrompt.deleteMany({ where: { promptId: id } });
+  const existingPrompt = await prisma.prompt.findUnique({
+    where: { id },
+  });
+  if (!existingPrompt) {
+    return NextResponse.json({ error: "Prompt não encontrado" }, { status: 404 });
   }
 
-  const { clientId, clientSlug } = await resolveClientLink(id, data.projectIds);
+  const folder = data.folder !== undefined ? data.folder : existingPrompt.folder;
 
-  const prompt = await prisma.prompt.upsert({
+  const prompt = await prisma.prompt.update({
     where: { id },
-    create: {
-      id,
+    data: {
       title: data.title,
       body: data.body,
-      tags: JSON.stringify(data.tags),
-      model: data.model || null,
-      clientId,
-      projects: data.projectIds
-        ? { create: data.projectIds.map((projectId) => ({ projectId })) }
-        : undefined,
-    },
-    update: {
-      title: data.title,
-      body: data.body,
-      tags: JSON.stringify(data.tags),
-      model: data.model || null,
-      clientId: data.projectIds !== undefined ? clientId : undefined,
-      projects: data.projectIds
-        ? { create: data.projectIds.map((projectId) => ({ projectId })) }
-        : undefined,
+      tags: data.tags ? JSON.stringify(data.tags) : undefined,
+      model: data.model !== undefined ? (data.model || null) : undefined,
+      folder: data.folder !== undefined ? folder : undefined,
     },
     include: {
       projects: {
@@ -74,9 +64,18 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const vaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID;
   const session = await auth();
   const userId = session?.user?.id;
-  if (vaultFolderId && userId) {
+  if (prompt.isGlobal && vaultFolderId && userId) {
     try {
-      await saveObsidianPrompt(userId, clientSlug, id, data.title, data.body, data.tags, data.model || null);
+      await saveObsidianPrompt(
+        userId,
+        null,
+        id,
+        prompt.title,
+        prompt.body,
+        JSON.parse(prompt.tags) as string[],
+        prompt.model,
+        folder
+      );
     } catch (err) {
       console.error("Failed to mirror prompt to Google Drive:", err);
     }
@@ -99,15 +98,21 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
   const vaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID;
   const session = await auth();
   const userId = session?.user?.id;
-  if (vaultFolderId && userId) {
-    try {
-      const { clientSlug } = await resolveClientLink(id);
-      await deleteObsidianPrompt(userId, clientSlug, id);
-    } catch (err) {
-      console.error("Failed to remove prompt from Google Drive:", err);
+  
+  const existingPrompt = await prisma.prompt.findUnique({
+    where: { id },
+  });
+
+  if (existingPrompt) {
+    if (existingPrompt.isGlobal && vaultFolderId && userId) {
+      try {
+        await deleteObsidianPrompt(userId, null, id, existingPrompt.folder);
+      } catch (err) {
+        console.error("Failed to remove prompt from Google Drive:", err);
+      }
     }
+    await prisma.prompt.delete({ where: { id } });
   }
 
-  await prisma.prompt.delete({ where: { id } }).catch(() => {});
   return new NextResponse(null, { status: 204 });
 }

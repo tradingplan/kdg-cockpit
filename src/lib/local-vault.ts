@@ -246,7 +246,7 @@ export async function getLocalVaultDocuments(clientSlug?: string): Promise<Local
       const entryPath = path.join(vaultPath, entryName);
       if (!(await isDirectory(entryPath))) continue;
       if (entryName.startsWith(".")) continue;
-      if (entryName === "Prompts" || entryName === "Documentos") continue;
+      if (entryName === "Prompts" || entryName === "Documentos" || entryName.toLowerCase().startsWith("global-")) continue;
 
       const clientDocs = await scanDocumentsInDirectory(entryPath, entryName);
       allDocuments = allDocuments.concat(clientDocs);
