@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { prisma } from "@/lib/db";
+import { PublicFooter } from "@/components/public-footer";
+
 
 interface PageProps {
   searchParams: Promise<{ error?: string }>;
@@ -56,8 +58,9 @@ export default async function LoginPage({ searchParams }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md shadow-lg border border-border bg-card">
+    <div className="min-h-screen flex flex-col justify-between bg-background">
+      <div className="flex-1 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md shadow-lg border border-border bg-card">
         <CardHeader className="text-center space-y-2 pb-6">
           <CardTitle className="text-3xl font-bold tracking-tight text-foreground">{companyName}</CardTitle>
 
@@ -136,6 +139,8 @@ export default async function LoginPage({ searchParams }: PageProps) {
           </form>
         </CardContent>
       </Card>
+      </div>
+      <PublicFooter />
     </div>
   );
 }

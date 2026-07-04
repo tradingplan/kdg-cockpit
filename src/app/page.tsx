@@ -2,6 +2,8 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PublicFooter } from "@/components/public-footer";
+
 import {
   Building2,
   ShieldCheck,
@@ -271,9 +273,8 @@ export default async function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 border-t border-[oklch(0.8690_0.0198_252.8943)]/50 text-center text-xs text-[oklch(0.4474_0.0343_261.3244)]">
-        <p>&copy; {new Date().getFullYear()} KDG Labs Cockpit. Desenvolvido para máxima produtividade.</p>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }
+

@@ -21,9 +21,10 @@ export const authConfig: NextAuthConfig = {
       const isLoginPage = pathname === "/login";
       const isLandingPage = pathname === "/";
       const isApiAuth = pathname.startsWith("/api/auth");
+      const isPublicPage = ["/termos", "/privacidade", "/cookies"].includes(pathname);
       if (isApiAuth) return true;
       if (isLoggedIn && isLoginPage) return Response.redirect(new URL("/dashboard", request.url));
-      if (!isLoggedIn && !isLoginPage && !isLandingPage) return false;
+      if (!isLoggedIn && !isLoginPage && !isLandingPage && !isPublicPage) return false;
       return true;
     },
   },
