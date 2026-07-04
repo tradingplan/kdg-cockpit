@@ -11,9 +11,9 @@ export function PublicFooter() {
           <Link href="/" className="hover:text-[oklch(0.4284_0.1720_259.7023)] transition-colors">
             Home
           </Link>
-          <Link href="/termos" className="hover:text-[oklch(0.4284_0.1720_259.7023)] transition-colors">
+          {/* <Link href="/termos" className="hover:text-[oklch(0.4284_0.1720_259.7023)] transition-colors">
             Termos
-          </Link>
+          </Link> */}
           <Link href="/privacidade" className="hover:text-[oklch(0.4284_0.1720_259.7023)] transition-colors">
             Privacidade
           </Link>
