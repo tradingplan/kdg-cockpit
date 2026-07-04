@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CalendarClient } from "../calendar/calendar-client";
 import { OpenLinkButton } from "@/components/obsidian/open-link-button";
-import { useConfirm } from "@/components/providers/confirm-provider";
+import { useConfirm, useAlert } from "@/components/providers/confirm-provider";
 import { CredentialDialog } from "../projects/credentials-tab";
 import {
   CreditCard,
@@ -166,6 +166,7 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const [visibleCreds, setVisibleCreds] = useState<Record<string, boolean>>({});
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
   const confirm = useConfirm();
+  const alert = useAlert();
   const router = useRouter();
 
   const [clientLinks, setClientLinks] = useState<any[]>(client.links || []);
@@ -229,7 +230,10 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
       }
       setClientLinks(clientLinks.filter((l) => l.id !== linkId));
     } catch (err: any) {
-      alert(err.message);
+      alert({
+        title: "Erro de Exclusão",
+        description: err.message
+      });
     }
   };
 

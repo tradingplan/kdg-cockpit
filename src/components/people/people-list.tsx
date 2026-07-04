@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PersonActions } from "./person-actions";
-import { useConfirm } from "@/components/providers/confirm-provider";
+import { useConfirm, useAlert } from "@/components/providers/confirm-provider";
 import { Trash2, Loader2 } from "lucide-react";
 
 type Person = {
@@ -43,6 +43,7 @@ export function PeopleList({ people }: Props) {
   const [deleting, setDeleting] = useState(false);
   const router = useRouter();
   const confirm = useConfirm();
+  const alert = useAlert();
 
   const handleSelectToggle = (id: string) => {
     const newSelected = new Set(selectedIds);
@@ -90,7 +91,10 @@ export function PeopleList({ people }: Props) {
       setSelectedIds(new Set());
       router.refresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Ocorreu um erro ao eliminar.");
+      alert({
+        title: "Erro de Eliminação",
+        description: err instanceof Error ? err.message : "Ocorreu um erro ao eliminar."
+      });
     } finally {
       setDeleting(false);
     }

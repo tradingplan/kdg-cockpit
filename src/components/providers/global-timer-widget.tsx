@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { useAlert } from "@/components/providers/confirm-provider";
 
 export function GlobalTimerWidget() {
   const { activeLog, elapsedSeconds, isRunning, stop } = useTimer();
   const [modalOpen, setModalOpen] = useState(false);
   const [description, setDescription] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const alert = useAlert();
 
   if (!isRunning || !activeLog) return null;
 
@@ -39,7 +41,10 @@ export function GlobalTimerWidget() {
       setModalOpen(false);
       setDescription("");
     } catch (error) {
-      alert("Erro ao parar o cronômetro: " + (error instanceof Error ? error.message : "Erro desconhecido"));
+      alert({
+        title: "Erro de Cronômetro",
+        description: "Erro ao parar o cronômetro: " + (error instanceof Error ? error.message : "Erro desconhecido")
+      });
     } finally {
       setIsSaving(false);
     }

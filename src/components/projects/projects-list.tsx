@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useConfirm } from "@/components/providers/confirm-provider";
+import { useConfirm, useAlert } from "@/components/providers/confirm-provider";
 import { Trash2, Loader2, Play, Square } from "lucide-react";
 import { useTimer } from "@/components/providers/timer-provider";
 
@@ -55,9 +55,10 @@ const FREQ_LABEL: Record<string, string> = {
 export function ProjectsList({ projects, clients }: Props) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
-  const [clientFilter, setClientFilter] = useState("all");
+  const [clientFilter, setClientFilter] = useState<string>("all");
   const router = useRouter();
   const confirm = useConfirm();
+  const alert = useAlert();
   const { activeLog, start, stop } = useTimer();
 
   const clientOptions = [
@@ -117,7 +118,10 @@ export function ProjectsList({ projects, clients }: Props) {
       setSelectedIds(new Set());
       router.refresh();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Ocorreu um erro ao eliminar.");
+      alert({
+        title: "Erro de Eliminação",
+        description: err instanceof Error ? err.message : "Ocorreu um erro ao eliminar."
+      });
     } finally {
       setDeleting(false);
     }

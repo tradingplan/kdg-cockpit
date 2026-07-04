@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useTimer } from "@/components/providers/timer-provider";
-import { useConfirm } from "@/components/providers/confirm-provider";
+import { useConfirm, useAlert } from "@/components/providers/confirm-provider";
 import { Clock, DollarSign, Plus, Trash2, Play, Square, Check, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +31,7 @@ type Props = {
 export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props) {
   const { activeLog, elapsedSeconds, isRunning, start } = useTimer();
   const confirm = useConfirm();
+  const alert = useAlert();
 
   const [logs, setLogs] = useState<TimeLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,7 +100,7 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualStart || !manualEnd) {
-      alert("Por favor, preencha a data/hora de início e fim.");
+      alert({ title: "Campos Obrigatórios", description: "Por favor, preencha a data/hora de início e fim." });
       return;
     }
 
@@ -107,7 +108,7 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
     const endD = new Date(manualEnd);
 
     if (endD <= startD) {
-      alert("A data de fim deve ser posterior à data de início.");
+      alert({ title: "Intervalo Inválido", description: "A data de fim deve ser posterior à data de início." });
       return;
     }
 
@@ -131,7 +132,7 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
         await fetchLogs();
       } else {
         const err = await res.json().catch(() => ({}));
-        alert("Erro ao salvar lançamento manual: " + (err.error || "Erro interno"));
+        alert({ title: "Erro de Lançamento", description: "Erro ao salvar lançamento manual: " + (err.error || "Erro interno") });
       }
     } catch (err) {
       console.error(err);

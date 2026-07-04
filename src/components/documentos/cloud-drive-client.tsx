@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useConfirm } from "@/components/providers/confirm-provider";
+import { useConfirm, useAlert } from "@/components/providers/confirm-provider";
 
 interface SystemLink {
   id: string;
@@ -57,6 +57,7 @@ export function CloudDriveClient({ initialLinks, driveVaultFolderId }: Props) {
   const [errorMessage, setErrorMessage] = useState("");
 
   const confirm = useConfirm();
+  const alert = useAlert();
 
   const handleAddLink = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,7 +110,10 @@ export function CloudDriveClient({ initialLinks, driveVaultFolderId }: Props) {
       if (!res.ok) throw new Error("Erro ao excluir atalho");
       setLinks(links.filter((l) => l.id !== id));
     } catch (err: any) {
-      alert(err.message);
+      alert({
+        title: "Erro de Exclusão",
+        description: err.message
+      });
     }
   };
 

@@ -3,6 +3,8 @@
 import React, { useState, useRef } from "react";
 import { Upload, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAlert } from "@/components/providers/confirm-provider";
+
 
 interface ImageUploadProps {
   value?: string | null;
@@ -14,6 +16,7 @@ interface ImageUploadProps {
 export function ImageUpload({ value, onChange, label, disabled }: ImageUploadProps) {
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const alert = useAlert();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -21,7 +24,7 @@ export function ImageUpload({ value, onChange, label, disabled }: ImageUploadPro
 
     // Basic file validation
     if (!file.type.startsWith("image/")) {
-      alert("Por favor, selecione um arquivo de imagem.");
+      alert({ title: "Arquivo Inválido", description: "Por favor, selecione um arquivo de imagem." });
       return;
     }
 
@@ -44,7 +47,7 @@ export function ImageUpload({ value, onChange, label, disabled }: ImageUploadPro
       onChange(data.url);
     } catch (error: any) {
       console.error("Upload error:", error);
-      alert("Erro ao fazer upload da imagem: " + error.message);
+      alert({ title: "Erro de Upload", description: "Erro ao fazer upload da imagem: " + error.message });
     } finally {
       setLoading(false);
     }
