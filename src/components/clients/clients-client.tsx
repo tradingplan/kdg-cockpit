@@ -94,6 +94,7 @@ function ClientDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const { register, handleSubmit, setValue, reset, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
@@ -123,6 +124,7 @@ function ClientDialog({
 
   useEffect(() => {
     if (open) {
+      setError(null);
       reset(
         client
           ? {
@@ -146,6 +148,7 @@ function ClientDialog({
   const onSubmit = async (data: FormData) => {
     console.log("ClientDialog onSubmit triggered with data:", data);
     setLoading(true);
+    setError(null);
     try {
       const url = client ? `/api/clients/${client.id}` : "/api/clients";
       const res = await fetch(url, {
@@ -160,11 +163,26 @@ function ClientDialog({
         reset();
         onDone();
       } else {
-        const errData = await res.json();
+        const errData = await res.json().catch(() => ({}));
+        let errMsg = "Erro ao salvar cliente.";
+        if (errData?.error) {
+          if (typeof errData.error === "string") {
+            errMsg = errData.error;
+          } else if (errData.error.fieldErrors) {
+            const fields = Object.entries(errData.error.fieldErrors)
+              .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(", ")}`)
+              .join("; ");
+            errMsg = `Erro de validação (${fields})`;
+          } else {
+            errMsg = JSON.stringify(errData.error);
+          }
+        }
+        setError(errMsg);
         console.error("ClientDialog API error response:", errData);
       }
     } catch (err) {
       setLoading(false);
+      setError(err instanceof Error ? err.message : "Erro desconhecido");
       console.error("ClientDialog submit catch error:", err);
     }
   };
@@ -287,6 +305,7 @@ function ClientDialog({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
+              {error && <p className="text-xs text-destructive flex-1">{error}</p>}
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
               <Button type="submit" disabled={loading}>{loading ? "Gravando..." : "Gravar"}</Button>
             </div>
