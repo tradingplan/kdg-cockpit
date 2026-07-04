@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import mermaid from "mermaid";
 
 const chart = `flowchart TD
-    subgraph Obsidian [Obsidian Vault]
+    subgraph CloudDrive [Google Drive / Obsidian Vault]
         O1["global-prompts/ (Modelos)"]
         O2["Pastas de Clientes (Notas/Docs)"]
     end
@@ -19,6 +19,7 @@ const chart = `flowchart TD
         B --> C[Links Úteis]
         B --> D[Pagamentos]
         B --> G[Calendário]
+        B -->|Registra Horas| T[Time Logs]
         
         P1[Banco de Prompts]
         P2[Prompts do Projeto]

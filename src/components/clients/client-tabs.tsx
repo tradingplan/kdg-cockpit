@@ -31,7 +31,11 @@ import {
   ChevronRight,
   Calendar,
   BookOpen,
-  Trash2
+  Trash2,
+  FolderOpen,
+  Cloud,
+  FolderGit,
+  Folder
 } from "lucide-react";
 
 type Person = {
@@ -126,6 +130,7 @@ interface Props {
     representatives: Representative[];
     projects: Project[];
     credentials: Credential[];
+    links: { id: string; label: string; url: string; category: string; createdAt: string | Date }[];
   };
   prompts: Prompt[];
   driveLink: string | null;
@@ -140,11 +145,93 @@ function fmtDate(d: Date | string) {
   });
 }
 
+function getLinkIcon(url: string, label: string) {
+  const target = (url + " " + label).toLowerCase();
+  if (target.includes("github") || target.includes("gitlab") || target.includes("bitbucket")) {
+    return FolderGit;
+  }
+  if (target.includes("onedrive") || target.includes("sharepoint") || target.includes("microsoft") || target.includes("cloud")) {
+    return Cloud;
+  }
+  if (target.includes("drive.google") || target.includes("google")) {
+    return FolderOpen;
+  }
+  if (target.includes("dropbox") || target.includes("box.com")) {
+    return Folder;
+  }
+  return Link2;
+}
+
 export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const [visibleCreds, setVisibleCreds] = useState<Record<string, boolean>>({});
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
   const confirm = useConfirm();
   const router = useRouter();
+
+  const [clientLinks, setClientLinks] = useState<any[]>(client.links || []);
+  const [isAddLinkOpen, setIsAddLinkOpen] = useState(false);
+  const [newLinkLabel, setNewLinkLabel] = useState("");
+  const [newLinkUrl, setNewLinkUrl] = useState("");
+  const [newLinkCategory, setNewLinkCategory] = useState<"cloud" | "repository" | "other">("cloud");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const handleAddLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLinkLabel || !newLinkUrl) {
+      setErrorMessage("Por favor, preencha todos os campos.");
+      return;
+    }
+    setIsSubmitting(true);
+    setErrorMessage("");
+    try {
+      const res = await fetch(`/api/clients/${client.id}/links`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: newLinkLabel,
+          url: newLinkUrl,
+          category: newLinkCategory,
+        }),
+      });
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.error || "Erro ao adicionar link");
+      }
+      const created = await res.json();
+      setClientLinks([...clientLinks, created]);
+      setNewLinkLabel("");
+      setNewLinkUrl("");
+      setNewLinkCategory("cloud");
+      setIsAddLinkOpen(false);
+    } catch (err: any) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteLink = async (linkId: string) => {
+    const ok = await confirm({
+      title: "Excluir Link",
+      description: "Tem certeza de que deseja excluir este link? Esta ação não pode ser desfeita.",
+      confirmText: "Excluir",
+      cancelText: "Cancelar",
+      variant: "destructive"
+    });
+    if (!ok) return;
+    try {
+      const res = await fetch(`/api/clients/${client.id}/links/${linkId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Erro ao excluir link");
+      }
+      setClientLinks(clientLinks.filter((l) => l.id !== linkId));
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
 
   const handleDeleteCredential = async (id: string, label: string) => {
     const ok = await confirm({
@@ -692,21 +779,63 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
       {/* Documents Tab */}
       <TabsContent value="documents" className="outline-none">
         <Card className="border border-border/50">
-          <CardContent className="p-10 flex flex-col items-center justify-center text-center gap-3 min-h-[40vh]">
-            <BookOpen className="h-10 w-10 text-muted-foreground/50" />
-            <div>
-              <p className="font-medium text-foreground">Os documentos deste cliente ficam no Google Drive</p>
-              <p className="text-sm text-muted-foreground mt-1">Contratos, propostas e outros arquivos são organizados por pasta lá — abra o vault e navegue até a pasta do cliente.</p>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between border-b border-border/40 pb-4 mb-6">
+              <div>
+                <h3 className="font-semibold text-foreground">Repositórios e Arquivos do Cliente</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">Pastas na nuvem, repositórios de código e links de arquivos compartilhados.</p>
+              </div>
+              <Button size="sm" onClick={() => setIsAddLinkOpen(true)} className="gap-1.5">
+                <Link2 className="h-4 w-4" /> Adicionar Repositório
+              </Button>
             </div>
-            {driveLink ? (
-              <OpenLinkButton
-                href={driveLink}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline mt-2"
-              >
-                Abrir vault no Google Drive <ExternalLink className="h-3.5 w-3.5" />
-              </OpenLinkButton>
+
+            {/* List of client links */}
+            {clientLinks.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground flex flex-col items-center justify-center gap-3">
+                <BookOpen className="h-10 w-10 text-muted-foreground/30" />
+                <div>
+                  <p className="font-medium text-foreground">Nenhum repositório ou link associado</p>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">Adicione atalhos para pastas compartilhadas do Google Drive, Dropbox, OneDrive ou repositórios como GitHub.</p>
+                </div>
+              </div>
             ) : (
-              <p className="text-xs text-muted-foreground italic mt-2">Vault do Drive não configurado.</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {clientLinks.map((link) => {
+                  const IconComponent = getLinkIcon(link.url, link.label);
+                  return (
+                    <div key={link.id} className="flex items-center justify-between p-4 rounded-xl border border-border/50 bg-card hover:bg-accent/10 transition-all shadow-sm">
+                      <div className="flex items-center gap-3 min-w-0 pr-2">
+                        <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                          <IconComponent className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-semibold text-primary uppercase tracking-wider block">
+                            {link.category === "cloud" ? "Cloud Drive" : link.category === "repository" ? "Repositório" : "Outro"}
+                          </span>
+                          <a
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-sm text-foreground hover:text-primary transition-colors inline-flex items-center gap-1 truncate max-w-full"
+                          >
+                            {link.label} <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive h-8 w-8 rounded-lg shrink-0"
+                        onClick={() => handleDeleteLink(link.id)}
+                        title="Excluir link"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </CardContent>
         </Card>
@@ -772,6 +901,76 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
           </CardContent>
         </Card>
       </TabsContent>
+      {isAddLinkOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-card border border-border/80 w-full max-w-md rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div className="p-6 border-b border-border/40">
+              <h3 className="font-semibold text-lg text-foreground">Adicionar Repositório / Link</h3>
+              <p className="text-xs text-muted-foreground mt-1">Insira um atalho para um serviço de arquivos ou código.</p>
+            </div>
+            <form onSubmit={handleAddLink}>
+              <div className="p-6 space-y-4">
+                {errorMessage && (
+                  <div className="p-3 text-xs bg-destructive/10 text-destructive border border-destructive/20 rounded-lg">
+                    {errorMessage}
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">Título / Nome</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ex: Google Drive Compartilhado, GitHub Repo"
+                    className="w-full text-sm bg-muted/50 border border-border/60 rounded-lg px-3 py-2 outline-none focus:border-primary transition-colors text-foreground"
+                    value={newLinkLabel}
+                    onChange={(e) => setNewLinkLabel(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">URL do Link</label>
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://..."
+                    className="w-full text-sm bg-muted/50 border border-border/60 rounded-lg px-3 py-2 outline-none focus:border-primary transition-colors text-foreground"
+                    value={newLinkUrl}
+                    onChange={(e) => setNewLinkUrl(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">Categoria</label>
+                  <select
+                    className="w-full text-sm bg-muted/50 border border-border/60 rounded-lg px-3 py-2 outline-none focus:border-primary transition-colors text-foreground"
+                    value={newLinkCategory}
+                    onChange={(e) => setNewLinkCategory(e.target.value as any)}
+                  >
+                    <option value="cloud">Cloud Drive (Arquivos na nuvem)</option>
+                    <option value="repository">Repositório (Código / Git)</option>
+                    <option value="other">Outros</option>
+                  </select>
+                </div>
+              </div>
+              <div className="p-6 border-t border-border/40 bg-muted/20 flex items-center justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setIsAddLinkOpen(false);
+                    setErrorMessage("");
+                  }}
+                  disabled={isSubmitting}
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" size="sm" disabled={isSubmitting}>
+                  {isSubmitting ? "A guardar..." : "Guardar Link"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </Tabs>
   );
 }

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/providers/confirm-provider";
-import { Trash2, Loader2 } from "lucide-react";
+import { Trash2, Loader2, Play, Square } from "lucide-react";
+import { useTimer } from "@/components/providers/timer-provider";
 
 type Project = {
   id: string;
@@ -17,6 +18,7 @@ type Project = {
   client: { id: string; name: string; slug: string } | null;
   paymentFreq: string | null;
   paymentAmt: number | null;
+  hourlyRate: number | null;
   _count: {
     members: number;
     credentials: number;
@@ -56,6 +58,7 @@ export function ProjectsList({ projects, clients }: Props) {
   const [clientFilter, setClientFilter] = useState("all");
   const router = useRouter();
   const confirm = useConfirm();
+  const { activeLog, start, stop } = useTimer();
 
   const clientOptions = [
     { slug: "all", name: "Todos", count: projects.length },
@@ -179,7 +182,7 @@ export function ProjectsList({ projects, clients }: Props) {
       {/* Table */}
       <div className="rounded-lg border overflow-hidden">
         {/* Header */}
-        <div className="grid grid-cols-[auto_2fr_1.5fr_1.5fr_1fr_auto] items-center gap-x-4 px-4 py-2.5 bg-muted/40 border-b">
+        <div className="grid grid-cols-[auto_2fr_1.5fr_1.5fr_1fr_auto_60px] items-center gap-x-4 px-4 py-2.5 bg-muted/40 border-b">
           <label className="flex items-center cursor-pointer select-none">
             <input
               type="checkbox"
@@ -198,6 +201,7 @@ export function ProjectsList({ projects, clients }: Props) {
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Freq. Pagamento</span>
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Valor</span>
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</span>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide text-center">Timer</span>
         </div>
 
         {/* Rows */}
@@ -206,7 +210,7 @@ export function ProjectsList({ projects, clients }: Props) {
             <div
               key={p.id}
               onClick={() => router.push(`/dashboard/projects/${p.slug}`)}
-              className={`grid grid-cols-[auto_2fr_1.5fr_1.5fr_1fr_auto] items-center gap-x-4 px-4 py-3 transition-colors cursor-pointer select-none ${
+              className={`grid grid-cols-[auto_2fr_1.5fr_1.5fr_1fr_auto_60px] items-center gap-x-4 px-4 py-3 transition-colors cursor-pointer select-none ${
                 selectedIds.has(p.id) ? "bg-primary/5" : "hover:bg-muted/30"
               }`}
             >
@@ -256,6 +260,40 @@ export function ProjectsList({ projects, clients }: Props) {
                 <Badge variant={STATUS_VARIANT[p.status] ?? "outline"} className="whitespace-nowrap">
                   {STATUS_LABEL[p.status] ?? p.status}
                 </Badge>
+              </div>
+
+              {/* Quick Play */}
+              <div className="flex justify-center" onClick={(e) => e.stopPropagation()}>
+                {p.hourlyRate && p.hourlyRate > 0 ? (
+                  p.id === activeLog?.projectId ? (
+                    <Button
+                      size="icon"
+                      variant="destructive"
+                      className="h-7 w-7 rounded-lg"
+                      onClick={async () => {
+                        const desc = window.prompt("O que você desenvolveu nesta sessão?") || "";
+                        await stop(desc);
+                      }}
+                      title="Parar Timer"
+                    >
+                      <Square className="h-3 w-3 fill-current" />
+                    </Button>
+                  ) : (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                      onClick={async () => {
+                        await start(p.id);
+                      }}
+                      title="Iniciar Timer"
+                    >
+                      <Play className="h-3 w-3 fill-current" />
+                    </Button>
+                  )
+                ) : (
+                  <span className="text-muted-foreground/30 text-xs" title="Sem taxa horária configurada">—</span>
+                )}
               </div>
             </div>
           ))}

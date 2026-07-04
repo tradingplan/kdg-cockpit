@@ -1,12 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import path from "path";
 import { HardDrive } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getLocalVaultDocuments } from "@/lib/local-vault";
 import { LocalDocumentsClient } from "@/components/documentos/local-documents-client";
 
 export default async function DocumentosLocaisPage() {
-  const vaultPath = process.env.OBSIDIAN_VAULT_PATH;
+  const vaultPath = process.env.OBSIDIAN_VAULT_PATH || path.join(process.cwd(), "vault-kdg-cockpit");
 
   if (!vaultPath) {
     return (

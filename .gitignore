@@ -43,3 +43,7 @@ next-env.d.ts
 /src/generated/prisma
 prisma/dev.db
 .env
+/scratch/
+vault-kdg-cockpit/
+
+

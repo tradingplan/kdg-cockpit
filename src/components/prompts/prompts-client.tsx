@@ -105,7 +105,7 @@ function PromptDialog({
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="sm:max-w-4xl">
           <DialogHeader><DialogTitle>{prompt ? "Editar Prompt" : "Novo Prompt"}</DialogTitle></DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
             <div className="space-y-1">
@@ -196,11 +196,12 @@ export function PromptsClient({
     if (folderFilter !== null && p.folder !== folderFilter) return false;
 
     if (!filter) return true;
+    const query = filter.toLowerCase();
     return (
-      p.tags.includes(filter) ||
-      p.title.toLowerCase().includes(filter.toLowerCase()) ||
-      p.model?.toLowerCase().includes(filter.toLowerCase()) ||
-      p.folder?.toLowerCase().includes(filter.toLowerCase())
+      p.tags.some((tag) => tag.toLowerCase().includes(query)) ||
+      p.title.toLowerCase().includes(query) ||
+      p.model?.toLowerCase().includes(query) ||
+      p.folder?.toLowerCase().includes(query)
     );
   });
 
@@ -254,23 +255,46 @@ export function PromptsClient({
       )}
 
       {allTags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted-foreground">Tag:</span>
-          <button
-            onClick={() => setFilter("")}
-            className={`text-xs px-2 py-1 rounded-full border transition-colors ${!filter ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"}`}
-          >
-            Todos
-          </button>
-          {allTags.map((tag) => (
-            <button
-              key={tag}
-              onClick={() => setFilter(filter === tag ? "" : tag)}
-              className={`text-xs px-2 py-1 rounded-full border transition-colors ${filter === tag ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"}`}
-            >
-              {tag}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3 bg-muted/40 p-2.5 rounded-lg border border-border/40">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">Filtrar por Tag / Busca:</span>
+            <div className="relative">
+              <input
+                type="text"
+                list="prompt-tags"
+                placeholder="Pesquisar tag, título, modelo..."
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                className="text-xs px-3 py-1.5 pr-8 rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary min-w-[240px] shadow-sm"
+              />
+              <datalist id="prompt-tags">
+                {allTags.map((tag) => (
+                  <option key={tag} value={tag} />
+                ))}
+              </datalist>
+              {filter && (
+                <button
+                  type="button"
+                  onClick={() => setFilter("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-sm font-semibold select-none cursor-pointer"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          </div>
+          {filter && (
+            <Badge variant="secondary" className="gap-1 text-xs py-0.5">
+              Busca: {filter}
+              <button
+                type="button"
+                onClick={() => setFilter("")}
+                className="hover:text-destructive font-bold ml-1"
+              >
+                ×
+              </button>
+            </Badge>
+          )}
         </div>
       )}
 
@@ -299,11 +323,6 @@ export function PromptsClient({
                           {p.title}
                         </p>
                         <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                          {p.folder && (
-                            <span className="text-[9px] bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                              <Folder className="h-2 w-2" /> {p.folder}
-                            </span>
-                          )}
                           {p.model && <span className="text-[10px] text-muted-foreground font-mono truncate">{p.model}</span>}
                         </div>
                       </div>

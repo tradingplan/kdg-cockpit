@@ -10,7 +10,7 @@ const schema = z.object({
   description: z.string().optional(),
   platform: z.string().optional(),
   status: z.enum(["idea", "draft", "scheduled", "published"]).default("idea"),
-  scheduledAt: z.string().datetime({ offset: true }).or(z.string().date()).nullable().optional(),
+  scheduledAt: z.string().nullable().optional(),
   contentUrl: z.string().optional().nullable(),
 });
 

@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
-import { saveObsidianPrompt, deleteObsidianPrompt } from "@/lib/obsidian";
 
 const schema = z.object({
   title: z.string().min(1, "Obrigatório").optional(),
@@ -61,25 +60,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     },
   });
 
-  const vaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID;
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (prompt.isGlobal && vaultFolderId && userId) {
-    try {
-      await saveObsidianPrompt(
-        userId,
-        null,
-        id,
-        prompt.title,
-        prompt.body,
-        JSON.parse(prompt.tags) as string[],
-        prompt.model,
-        folder
-      );
-    } catch (err) {
-      console.error("Failed to mirror prompt to Google Drive:", err);
-    }
-  }
+
 
   return NextResponse.json({
     id: prompt.id,
@@ -95,22 +76,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const vaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID;
-  const session = await auth();
-  const userId = session?.user?.id;
-  
   const existingPrompt = await prisma.prompt.findUnique({
     where: { id },
   });
 
   if (existingPrompt) {
-    if (existingPrompt.isGlobal && vaultFolderId && userId) {
-      try {
-        await deleteObsidianPrompt(userId, null, id, existingPrompt.folder);
-      } catch (err) {
-        console.error("Failed to remove prompt from Google Drive:", err);
-      }
-    }
     await prisma.prompt.delete({ where: { id } });
   }
 

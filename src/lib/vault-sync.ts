@@ -1,14 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
 import { prisma } from "./db";
-import {
-  type DriveClient,
-  FOLDER_MIME,
-  getDriveClient,
-  findChildByName,
-  findChildFolder,
-  createFolder,
-} from "./google-drive";
 
 export interface SyncStats {
   foldersCreated: number;
@@ -17,10 +9,6 @@ export interface SyncStats {
   filesSkipped: number;
   promptsUpserted: number;
   errors: string[];
-}
-
-function mimeTypeFor(filename: string): string {
-  return filename.endsWith(".md") ? "text/markdown" : "application/octet-stream";
 }
 
 function toSlug(name: string): string {
@@ -93,10 +81,15 @@ async function upsertPromptFromLocalFile(
     const client = clientSlug ? await prisma.client.findUnique({ where: { slug: clientSlug } }) : null;
     const clientId = client?.id ?? null;
 
+    let promptBody = body.trim();
+    if (!promptBody && typeof data.prompt === "string" && data.prompt) {
+      promptBody = data.prompt.trim();
+    }
+
     await prisma.prompt.upsert({
       where: { id },
-      create: { id, title, body: body.trim(), tags, model, clientId, isGlobal, folder },
-      update: { title, body: body.trim(), tags, model, clientId, isGlobal, folder },
+      create: { id, title, body: promptBody, tags, model, clientId, isGlobal, folder },
+      update: { title, body: promptBody, tags, model, clientId, isGlobal, folder },
     });
     stats.promptsUpserted++;
   } catch (err) {
@@ -105,9 +98,7 @@ async function upsertPromptFromLocalFile(
 }
 
 async function syncFolder(
-  drive: DriveClient,
   localDir: string,
-  driveFolderId: string,
   stats: SyncStats,
   isPromptsFolder: boolean = false,
   clientSlug: string | null = null,
@@ -122,12 +113,6 @@ async function syncFolder(
 
     if (entry.isDirectory()) {
       try {
-        let driveFolder = await findChildFolder(drive, driveFolderId, (name) => name === entry.name);
-        if (!driveFolder) {
-          const id = await createFolder(drive, driveFolderId, entry.name);
-          driveFolder = { id, name: entry.name, mimeType: FOLDER_MIME, modifiedTime: "", webViewLink: null };
-          stats.foldersCreated++;
-        }
         const isGlobalPromptsFolder = clientSlug === null && entry.name.toLowerCase() === "global-prompts";
         const childIsGlobalPrompts = isGlobalPrompts || isGlobalPromptsFolder;
         
@@ -144,9 +129,7 @@ async function syncFolder(
           : clientSlug;
 
         await syncFolder(
-          drive,
           localPath,
-          driveFolder.id,
           stats,
           childIsGlobalPrompts,
           childClientSlug,
@@ -163,45 +146,11 @@ async function syncFolder(
     if (isPromptsFolder && isMarkdown) {
       await upsertPromptFromLocalFile(localPath, entry.name, stats, clientSlug, isGlobalPrompts, globalSubfolder);
     }
-
-    try {
-      const stat = await fs.stat(localPath);
-      const existing = await findChildByName(drive, driveFolderId, entry.name);
-
-      if (!existing) {
-        const content = await fs.readFile(localPath);
-        await drive.files.create({
-          requestBody: { name: entry.name, parents: [driveFolderId] },
-          media: { mimeType: mimeTypeFor(entry.name), body: content },
-        });
-        stats.filesCreated++;
-        continue;
-      }
-
-      const driveModified = new Date(existing.modifiedTime).getTime();
-      if (stat.mtimeMs <= driveModified) {
-        stats.filesSkipped++;
-        continue;
-      }
-
-      const content = await fs.readFile(localPath);
-      await drive.files.update({
-        fileId: existing.id,
-        media: { mimeType: mimeTypeFor(entry.name), body: content },
-      });
-      stats.filesUpdated++;
-    } catch (err) {
-      stats.errors.push(`${localPath}: ${err instanceof Error ? err.message : String(err)}`);
-    }
   }
 }
 
-// One-way push: mirrors the local vault into the Drive vault folder,
-// creating/updating what changed locally. Never deletes from Drive, and
-// never overwrites a Drive file that is newer than its local counterpart
-// (protects edits made directly through the Cockpit's prompt editor).
-// Files inside a "Prompts*" folder are also upserted into the Prompt table
-// so prompts authored directly in Obsidian show up in the Cockpit.
+// Local sync: scans the local Obsidian vault folder and updates the Prompt table in the DB.
+// Google Drive sync has been disabled here as it is handled externally.
 export async function syncVaultToDrive(
   userId: string,
   localVaultPath: string,
@@ -215,7 +164,6 @@ export async function syncVaultToDrive(
     promptsUpserted: 0,
     errors: [],
   };
-  const drive = await getDriveClient(userId);
-  await syncFolder(drive, localVaultPath, driveVaultFolderId, stats);
+  await syncFolder(localVaultPath, stats);
   return stats;
 }

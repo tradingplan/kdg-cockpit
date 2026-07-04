@@ -30,6 +30,10 @@ const schema = z.object({
     z.number().int().min(1).max(31).optional()
   ),
   gcalId: z.string().optional().nullable(),
+  hourlyRate: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined || (typeof val === "number" && isNaN(val)) ? undefined : Number(val)),
+    z.number().optional()
+  ),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -104,6 +108,7 @@ export function ProjectFormDialog({ project, trigger }: Props) {
       body: JSON.stringify({
         ...data,
         gcalId: data.gcalId || null,
+        hourlyRate: data.hourlyRate === undefined ? null : data.hourlyRate,
       }),
     });
     setLoading(false);
@@ -238,6 +243,12 @@ export function ProjectFormDialog({ project, trigger }: Props) {
                 <Label>Dia do pagamento</Label>
                 <Input type="number" min={1} max={31} {...register("paymentDay")} placeholder="1-31" />
                 {errors.paymentDay && <p className="text-xs text-destructive">{errors.paymentDay.message}</p>}
+              </div>
+
+              <div className="space-y-1">
+                <Label>Valor da Hora (R$)</Label>
+                <Input type="number" step="0.01" {...register("hourlyRate")} placeholder="0.00" />
+                {errors.hourlyRate && <p className="text-xs text-destructive">{errors.hourlyRate.message}</p>}
               </div>
 
               <div className="col-span-2 space-y-1">

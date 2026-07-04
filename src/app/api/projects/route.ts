@@ -13,6 +13,7 @@ const createSchema = z.object({
   paymentAmt: z.number().optional(),
   paymentDay: z.number().int().optional(),
   gcalId: z.string().optional().nullable(),
+  hourlyRate: z.number().optional().nullable(),
 });
 
 export async function GET() {

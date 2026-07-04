@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Caminho inválido" }, { status: 400 });
   }
 
-  const vaultPath = process.env.OBSIDIAN_VAULT_PATH;
+  const vaultPath = process.env.OBSIDIAN_VAULT_PATH || path.join(process.cwd(), "vault-kdg-cockpit");
   if (!vaultPath) {
     return NextResponse.json({ error: "Vault local não configurado" }, { status: 400 });
   }

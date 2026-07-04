@@ -62,14 +62,12 @@ function getExtension(name: string): string {
   return name.slice(idx + 1).toLowerCase();
 }
 
-function getVaultPath(): string | null {
-  return process.env.OBSIDIAN_VAULT_PATH || null;
+function getVaultPath(): string {
+  return process.env.OBSIDIAN_VAULT_PATH || path.join(process.cwd(), "vault-kdg-cockpit");
 }
 
-export function getClientFolderPath(clientSlug: string): string | null {
-  const vaultPath = getVaultPath();
-  if (!vaultPath) return null;
-  return path.join(vaultPath, clientSlug);
+export function getClientFolderPath(clientSlug: string): string {
+  return path.join(getVaultPath(), clientSlug);
 }
 
 async function safeReaddir(dirPath: string): Promise<string[]> {

@@ -115,6 +115,7 @@ function EventDialog({
         });
       } else {
         reset({
+          projectId: projects.length === 1 ? projects[0].id : "",
           status: "idea" as const,
           scheduledAt: prefilledDate ? prefilledDate.toISOString().slice(0, 16) : "",
           contentUrl: "",
@@ -169,7 +170,7 @@ function EventDialog({
             {!event && (
               <div className="space-y-1">
                 <Label>Projeto *</Label>
-                <Select value={projectId} onValueChange={(v: string | null) => setValue("projectId", v ?? "")}>
+                <Select value={projectId || ""} onValueChange={(v: string | null) => setValue("projectId", v ?? "")}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecionar projeto...">
                       {projects.find((p) => p.id === projectId)?.name}

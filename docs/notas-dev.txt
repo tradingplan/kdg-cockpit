@@ -21,8 +21,9 @@ Roadmap
 - [x] Clientes: Adicionar tela com lista de clientes com seus respectivos projetos, links, pessoas, prompts, documentos, calendário e pagamentos.
 
 
+NEON MIGRATION
 
-
+pg_dump -Fc -v -d postgresql://neondb_owner:npg_uZnzY4B0wWyO@ep-frosty-brook-ac8r7pm3.sa-east-1.aws.neon.tech/neondb?sslmode=require" | pg_restore -v -d postgresql://neondb_owner:npg_nmePI1k2MtoH@ep-small-wildflower-acldn4ah-pooler.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
 
 
 

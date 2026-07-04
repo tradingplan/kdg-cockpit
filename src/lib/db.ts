@@ -5,7 +5,11 @@ import { Pool } from "pg";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-if (globalForPrisma.prisma && (!("tool" in (globalForPrisma.prisma as any)) || !("systemSetting" in (globalForPrisma.prisma as any)))) {
+if (globalForPrisma.prisma && (
+  !("tool" in (globalForPrisma.prisma as any)) || 
+  !("systemSetting" in (globalForPrisma.prisma as any)) ||
+  !("systemLink" in (globalForPrisma.prisma as any))
+)) {
   delete globalForPrisma.prisma;
 }
 

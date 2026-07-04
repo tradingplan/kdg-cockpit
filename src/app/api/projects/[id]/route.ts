@@ -12,6 +12,7 @@ const updateSchema = z.object({
   paymentAmt: z.number().optional().nullable(),
   paymentDay: z.number().int().optional().nullable(),
   gcalId: z.string().optional().nullable(),
+  hourlyRate: z.number().optional().nullable(),
 });
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {

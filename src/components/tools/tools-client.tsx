@@ -36,7 +36,7 @@ export function ToolsClient({ tools: initialTools }: { tools: Tool[] }) {
   const confirm = useConfirm();
 
   async function refresh() {
-    const res = await fetch("/api/tools");
+    const res = await fetch(`/api/tools?t=${Date.now()}`);
     setTools(await res.json());
   }
 

@@ -86,6 +86,7 @@ model Project {
   paymentDay     Int?
   nextPayment    DateTime?
   gcalId         String?
+  hourlyRate     Float?          // Preço cobrado por hora no projeto (opcional)
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -95,6 +96,21 @@ model Project {
   prompts        ProjectPrompt[]
   events         CalendarEvent[]
   payments       Payment[]
+  timeLogs       TimeLog[]
+}
+
+model TimeLog {
+  id          String    @id @default(cuid())
+  projectId   String
+  description String?
+  startTime   DateTime
+  endTime     DateTime?
+  durationSec Int?
+  hourlyRate  Float?
+  status      String    @default("pending") // "pending" ou "billed"
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 model ProjectMember {
@@ -230,6 +246,7 @@ model Client {
   representatives ClientRepresentative[]
   credentials    Credential[]
   prompts        Prompt[]
+  links          ClientLink[]
 }
 
 model ClientRepresentative {
@@ -240,6 +257,24 @@ model ClientRepresentative {
   person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
 
   @@id([clientId, personId])
+}
+
+model ClientLink {
+  id        String   @id @default(cuid())
+  clientId  String
+  label     String
+  url       String
+  category  String   @default("cloud") // "cloud" | "repository" | "other"
+  createdAt DateTime @default(now())
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+}
+
+model SystemLink {
+  id        String   @id @default(cuid())
+  label     String
+  url       String
+  category  String   @default("cloud") // "cloud" | "repository"
+  createdAt DateTime @default(now())
 }
 
 

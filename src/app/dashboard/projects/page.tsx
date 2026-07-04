@@ -19,6 +19,7 @@ export default async function ProjectsPage() {
         clientRef: { select: { id: true, name: true, slug: true } },
         paymentFreq: true,
         paymentAmt: true,
+        hourlyRate: true,
         _count: { select: { members: true, credentials: true } },
       },
     }),

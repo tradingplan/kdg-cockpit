@@ -1,19 +1,17 @@
 import { NextResponse } from "next/server";
+import path from "path";
 import { auth } from "@/lib/auth";
 import { syncVaultToDrive } from "@/lib/vault-sync";
 
 export async function POST() {
-  const localVaultPath = process.env.OBSIDIAN_VAULT_PATH;
-  const driveVaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID;
+  const localVaultPath = process.env.OBSIDIAN_VAULT_PATH || path.join(process.cwd(), "vault-kdg-cockpit");
+  const driveVaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID || "";
 
   if (!localVaultPath) {
     return NextResponse.json(
       { error: "OBSIDIAN_VAULT_PATH não configurado — a sincronização só funciona rodando localmente." },
       { status: 400 }
     );
-  }
-  if (!driveVaultFolderId) {
-    return NextResponse.json({ error: "GOOGLE_DRIVE_VAULT_FOLDER_ID não configurado." }, { status: 400 });
   }
 
   const session = await auth();

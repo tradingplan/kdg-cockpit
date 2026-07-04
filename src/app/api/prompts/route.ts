@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
-import { saveObsidianPrompt } from "@/lib/obsidian";
 
 const schema = z.object({
   title: z.string().min(1, "Obrigatório"),
@@ -86,18 +85,7 @@ export async function POST(req: Request) {
     },
   });
 
-  // Best-effort mirror to the Drive vault; failures (e.g. expired Google
-  // token) must not block saving the prompt, since the DB is authoritative.
-  const vaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID;
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (vaultFolderId && userId) {
-    try {
-      await saveObsidianPrompt(userId, null, id, data.title, data.body, data.tags, data.model || null, data.folder || null);
-    } catch (err) {
-      console.error("Failed to mirror prompt to Google Drive:", err);
-    }
-  }
+
 
   return NextResponse.json(
     {

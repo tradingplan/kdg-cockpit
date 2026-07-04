@@ -100,9 +100,9 @@ export function ToolDialog({ tool, onDone, trigger }: Props) {
       body: JSON.stringify({
         name: data.name,
         url: data.url,
-        description: data.description || undefined,
+        description: data.description || null,
         tags,
-        screenshot: data.screenshot || undefined,
+        screenshot: data.screenshot || null,
       }),
     });
     setLoading(false);

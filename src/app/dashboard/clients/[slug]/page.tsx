@@ -31,6 +31,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
           payments: { orderBy: { dueDate: "asc" } },
         },
       },
+      links: { orderBy: { createdAt: "asc" } },
     },
   });
 

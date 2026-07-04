@@ -130,7 +130,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             paymentFreq: project.paymentFreq ?? undefined,
             paymentAmt: project.paymentAmt ?? undefined,
             paymentDay: project.paymentDay ?? undefined,
-            gcalId: project.gcalId ?? undefined
+            gcalId: project.gcalId ?? undefined,
+            hourlyRate: project.hourlyRate ?? undefined
           }}
           trigger={
             <Button variant="outline" size="sm">
