@@ -9,6 +9,7 @@ export interface SyncStats {
   filesSkipped: number;
   promptsUpserted: number;
   errors: string[];
+  activePromptIds?: Set<string>;
 }
 
 function toSlug(name: string): string {
@@ -92,6 +93,9 @@ async function upsertPromptFromLocalFile(
       update: { title, body: promptBody, tags, model, clientId, isGlobal, folder },
     });
     stats.promptsUpserted++;
+    if (stats.activePromptIds) {
+      stats.activePromptIds.add(id);
+    }
   } catch (err) {
     stats.errors.push(`${localPath} (prompt no banco): ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -163,7 +167,26 @@ export async function syncVaultToDrive(
     filesSkipped: 0,
     promptsUpserted: 0,
     errors: [],
+    activePromptIds: new Set<string>(),
   };
   await syncFolder(localVaultPath, stats);
+
+  if (stats.activePromptIds) {
+    try {
+      const activeIds = Array.from(stats.activePromptIds);
+      await prisma.prompt.deleteMany({
+        where: {
+          id: { notIn: activeIds },
+          OR: [
+            { isGlobal: true },
+            { clientId: { not: null } }
+          ]
+        }
+      });
+    } catch (err) {
+      stats.errors.push(`Erro ao limpar prompts obsoletos do banco: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
   return stats;
 }
