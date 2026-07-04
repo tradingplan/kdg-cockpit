@@ -239,14 +239,15 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
                 {formatTimerClock(elapsedSeconds)}
               </span>
               <p className="text-xs text-muted-foreground border-l pl-2 max-w-[120px] truncate">
-                {activeLog.description || "Rastreador..."}
+                {activeLog?.description || "Rastreador..."}
               </p>
             </div>
-          ) : isRunning ? (
+          ) : isRunning && activeLog ? (
             <p className="text-xs text-muted-foreground mr-2">
-              (Existe outro timer rodando em: <span className="font-semibold">{activeLog.project.name}</span>)
+              (Existe outro timer rodando em: <span className="font-semibold">{activeLog.project?.name}</span>)
             </p>
           ) : null}
+
 
           {isThisProjectActive ? (
             // Apenas para indicação. A parada oficial pode ser feita pelo widget flutuante
