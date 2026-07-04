@@ -10,6 +10,7 @@ const schema = z.object({
   phone: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
   website: z.string().optional().nullable(),
+  logoUrl: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
   status: z.string().default("active"),
   representativeIds: z.array(z.string()).optional(), // IDs from Person table
@@ -78,6 +79,7 @@ export async function PUT(
         phone: data.phone || null,
         address: data.address || null,
         website: data.website || null,
+        logoUrl: data.logoUrl || null,
         notes: data.notes || null,
         status: data.status,
         representatives: data.representativeIds

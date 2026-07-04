@@ -105,9 +105,15 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
       {/* Header Info */}
       <div className="flex items-center justify-between flex-wrap gap-4 border-b border-border/40 pb-5">
         <div className="flex items-center gap-3">
-          <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Building2 className="h-6 w-6" />
-          </div>
+          {client.logoUrl ? (
+            <div className="h-12 w-12 rounded-xl overflow-hidden border border-border/40 bg-background flex items-center justify-center shrink-0 shadow-sm">
+              <img src={client.logoUrl} alt={client.name} className="h-full w-full object-cover" />
+            </div>
+          ) : (
+            <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Building2 className="h-6 w-6" />
+            </div>
+          )}
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-2xl font-bold tracking-tight text-foreground">{client.name}</h1>

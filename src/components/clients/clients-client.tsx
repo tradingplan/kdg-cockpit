@@ -15,6 +15,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useConfirm } from "@/components/providers/confirm-provider";
 import { Plus, Pencil, Trash2, Search, Building2, User, FileText, Settings, Phone, Mail, Globe } from "lucide-react";
+import { ImageUpload } from "@/components/ui/image-upload";
+
 
 interface Project {
   id: string;
@@ -39,6 +41,7 @@ interface Client {
   phone: string | null;
   address: string | null;
   website: string | null;
+  logoUrl: string | null;
   notes: string | null;
   status: string;
   projects: Project[];
@@ -58,6 +61,7 @@ const schema = z.object({
   phone: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
   website: z.string().optional().nullable(),
+  logoUrl: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
   status: z.string().default("active"),
   representativeIds: z.array(z.string()).default([]),
@@ -90,12 +94,15 @@ function ClientDialog({
           phone: client.phone,
           address: client.address,
           website: client.website,
+          logoUrl: client.logoUrl,
           notes: client.notes,
           status: client.status,
           representativeIds: client.representatives.map((r) => r.person.id),
         }
       : { type: "company", status: "active", representativeIds: [] },
   });
+
+  const logoUrlValue = watch("logoUrl");
 
   const type = watch("type");
   const representativeIds = watch("representativeIds") || [];
@@ -114,11 +121,12 @@ function ClientDialog({
               phone: client.phone,
               address: client.address,
               website: client.website,
+              logoUrl: client.logoUrl,
               notes: client.notes,
               status: client.status,
               representativeIds: client.representatives.map((r) => r.person.id),
             }
-          : { name: "", type: "company", document: "", email: "", phone: "", address: "", website: "", notes: "", status: "active", representativeIds: [] }
+          : { name: "", type: "company", document: "", email: "", phone: "", address: "", website: "", logoUrl: "", notes: "", status: "active", representativeIds: [] }
       );
     }
   }, [open, client, reset]);
@@ -216,6 +224,15 @@ function ClientDialog({
               <div className="space-y-1">
                 <Label>Website</Label>
                 <Input {...register("website")} placeholder="https://exemplo.com" />
+              </div>
+
+              <div className="col-span-2 space-y-1">
+                <Label>Logotipo do Cliente</Label>
+                <ImageUpload
+                  value={logoUrlValue}
+                  onChange={(url) => setValue("logoUrl", url || "")}
+                  disabled={loading}
+                />
               </div>
 
               <div className="col-span-2 space-y-1">

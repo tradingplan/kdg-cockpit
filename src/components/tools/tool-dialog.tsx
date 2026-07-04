@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Pencil } from "lucide-react";
+import { ImageUpload } from "@/components/ui/image-upload";
+
 
 type Tool = {
   id: string;
@@ -59,7 +61,7 @@ export function ToolDialog({ tool, onDone, trigger }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
     defaultValues: tool
       ? {
@@ -71,6 +73,8 @@ export function ToolDialog({ tool, onDone, trigger }: Props) {
         }
       : { name: "", url: "", description: "", tagsRaw: "", screenshot: "" },
   });
+
+  const screenshotValue = watch("screenshot");
 
   useEffect(() => {
     if (open) {
@@ -179,8 +183,12 @@ export function ToolDialog({ tool, onDone, trigger }: Props) {
               <Input {...register("tagsRaw")} placeholder="AI, Produtividade, Dev, Infra" />
             </div>
             <div className="space-y-1">
-              <Label>Screenshot (Link da Imagem)</Label>
-              <Input {...register("screenshot")} placeholder="https://exemplo.com/screenshot.png" />
+              <Label>Screenshot / Imagem</Label>
+              <ImageUpload
+                value={screenshotValue}
+                onChange={(url) => setValue("screenshot", url || "")}
+                disabled={loading}
+              />
               {errors.screenshot && <p className="text-xs text-destructive">{errors.screenshot.message}</p>}
             </div>
             <div className="flex justify-end gap-2 pt-1">

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PersonFormDialog } from "./person-form-dialog";
 import { Pencil, Trash2 } from "lucide-react";
 
-type Person = { id: string; name: string; email: string | null; phone: string | null; role: string | null; notes: string | null };
+type Person = { id: string; name: string; email: string | null; phone: string | null; role: string | null; notes: string | null; avatarUrl: string | null };
 
 export function PersonActions({ person }: { person: Person }) {
   const [loading, setLoading] = useState(false);

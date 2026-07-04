@@ -8,6 +8,7 @@ const schema = z.object({
   phone: z.string().optional(),
   role: z.string().optional(),
   notes: z.string().optional(),
+  avatarUrl: z.string().optional().nullable(),
 });
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -24,6 +25,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       phone: data.phone || null,
       role: data.role || null,
       notes: data.notes || null,
+      avatarUrl: data.avatarUrl || null,
     },
   });
   return NextResponse.json(person);

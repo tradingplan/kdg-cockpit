@@ -8,6 +8,7 @@ const schema = z.object({
   phone: z.string().optional(),
   role: z.string().optional(),
   notes: z.string().optional(),
+  avatarUrl: z.string().optional().nullable(),
 });
 
 export async function GET() {
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
       phone: data.phone || null,
       role: data.role || null,
       notes: data.notes || null,
+      avatarUrl: data.avatarUrl || null,
     },
   });
   return NextResponse.json(person, { status: 201 });

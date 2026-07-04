@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus } from "lucide-react";
+import { ImageUpload } from "@/components/ui/image-upload";
+
 
 const schema = z.object({
   name: z.string().min(1, "Obrigatório"),
@@ -18,10 +20,19 @@ const schema = z.object({
   phone: z.string().optional(),
   role: z.string().optional(),
   notes: z.string().optional(),
+  avatarUrl: z.string().optional().nullable(),
 });
 type FormData = z.infer<typeof schema>;
 
-type Person = { id: string; name: string; email: string | null; phone: string | null; role: string | null; notes: string | null };
+type Person = {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: string | null;
+  notes: string | null;
+  avatarUrl?: string | null;
+};
 type Props = { person?: Person; trigger?: React.ReactElement };
 
 export function PersonFormDialog({ person, trigger }: Props) {
@@ -29,12 +40,31 @@ export function PersonFormDialog({ person, trigger }: Props) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema) as Resolver<FormData>,
     defaultValues: person
-      ? { name: person.name, email: person.email ?? "", phone: person.phone ?? "", role: person.role ?? "", notes: person.notes ?? "" }
-      : {},
+      ? { name: person.name, email: person.email ?? "", phone: person.phone ?? "", role: person.role ?? "", notes: person.notes ?? "", avatarUrl: person.avatarUrl ?? "" }
+      : { name: "", email: "", phone: "", role: "", notes: "", avatarUrl: "" },
   });
+
+  const avatarUrlValue = watch("avatarUrl");
+
+  useEffect(() => {
+    if (open) {
+      reset(
+        person
+          ? {
+              name: person.name,
+              email: person.email ?? "",
+              phone: person.phone ?? "",
+              role: person.role ?? "",
+              notes: person.notes ?? "",
+              avatarUrl: person.avatarUrl ?? "",
+            }
+          : { name: "", email: "", phone: "", role: "", notes: "", avatarUrl: "" }
+      );
+    }
+  }, [open, person, reset]);
 
   async function onSubmit(data: FormData) {
     setLoading(true);
@@ -85,6 +115,14 @@ export function PersonFormDialog({ person, trigger }: Props) {
             <div className="space-y-1">
               <Label>Papel</Label>
               <Input {...register("role")} placeholder="Cliente, Developer, Designer..." />
+            </div>
+             <div className="space-y-1">
+              <Label>Foto / Avatar</Label>
+              <ImageUpload
+                value={avatarUrlValue}
+                onChange={(url) => setValue("avatarUrl", url || "")}
+                disabled={loading}
+              />
             </div>
             <div className="space-y-1">
               <Label>Notas</Label>

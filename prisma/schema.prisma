@@ -238,6 +238,7 @@ model Client {
   phone          String?
   address        String?
   website        String?
+  logoUrl        String?
   notes          String?
   status         String                 @default("active")
   createdAt      DateTime               @default(now())

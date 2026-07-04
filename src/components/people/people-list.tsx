@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PersonActions } from "./person-actions";
@@ -175,6 +175,7 @@ export function PeopleList({ people }: Props) {
               className="h-4 w-4 rounded border-input bg-background accent-primary cursor-pointer shrink-0"
             />
             <Avatar className="h-9 w-9 shrink-0">
+              {p.avatarUrl && <AvatarImage src={p.avatarUrl} alt={p.name} className="object-cover" />}
               <AvatarFallback className="text-xs font-medium">{initials(p.name)}</AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
