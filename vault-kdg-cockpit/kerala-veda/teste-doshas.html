@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qual é o seu Dosha? · Kerala Veda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF6EA;
+    --cream-2:#F4EDD9;
+    --ink:#2B2A22;
+    --ink-soft:#6B6650;
+    --mustard:#D9C23A;
+    --mustard-dark:#B39F1F;
+    --teal:#2C6E76;
+    --teal-deep:#204F55;
+    --rose:#A23A5B;
+    --vata:#4E7FA8;
+    --vata-soft:#E4EDF4;
+    --pitta:#C4552B;
+    --pitta-soft:#F6E6DC;
+    --kapha:#5D8A57;
+    --kapha-soft:#E7EFE2;
+    --radius:22px;
+    --shadow: 0 10px 30px -12px rgba(43,42,34,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--cream);
+    background-image:
+      radial-gradient(circle at 8% 10%, rgba(217,194,58,0.16), transparent 40%),
+      radial-gradient(circle at 92% 85%, rgba(44,110,118,0.12), transparent 45%);
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+  .wrap{
+    max-width:720px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .brand .mark{width:34px;height:34px;flex:none;color:var(--teal-deep);}
+  .brand .name{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--teal-deep);
+  }
+  .brand .sub{
+    font-size:9px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--rose);
+    display:block;
+    margin-top:-2px;
+  }
+
+  /* ---------- blob ---------- */
+  .blob{
+    position:relative;
+    display:inline-block;
+  }
+  .blob::before{
+    content:"";
+    position:absolute;
+    inset:-14px -18px;
+    background:var(--mustard);
+    border-radius:63% 37% 54% 46% / 45% 41% 59% 55%;
+    z-index:-1;
+    opacity:0.9;
+  }
+
+  /* ---------- landing ---------- */
+  #screen-landing{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    text-align:center;
+    padding:20px 0 10px;
+  }
+  .hero-icon{
+    width:76px;height:76px;
+    margin:6px auto 22px;
+    color:var(--teal-deep);
+  }
+  h1.title{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(34px, 8vw, 52px);
+    line-height:1.05;
+    margin:0 0 14px;
+    letter-spacing:-0.01em;
+  }
+  h1.title em{
+    font-style:italic;
+    font-weight:500;
+    color:var(--rose);
+  }
+  .lede{
+    font-size:16px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    max-width:480px;
+    margin:0 auto 30px;
+  }
+  .elements-row{
+    display:flex;
+    justify-content:center;
+    gap:22px;
+    margin:0 auto 30px;
+  }
+  .element-chip{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .element-chip svg{width:30px;height:30px;}
+  .element-chip.vata svg{color:var(--vata);}
+  .element-chip.pitta svg{color:var(--pitta);}
+  .element-chip.kapha svg{color:var(--kapha);}
+
+  .name-field{
+    max-width:360px;
+    margin:0 auto 22px;
+  }
+  .name-field label{
+    display:block;
+    font-size:12px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:8px;
+  }
+  .name-field input{
+    width:100%;
+    border:1.5px solid #DFD5AE;
+    background:#fff;
+    border-radius:14px;
+    padding:14px 16px;
+    font-family:'Work Sans', sans-serif;
+    font-size:16px;
+    color:var(--ink);
+    outline:none;
+    transition:border-color .2s;
+  }
+  .name-field input:focus{border-color:var(--teal);}
+
+  button{
+    font-family:'Work Sans', sans-serif;
+    cursor:pointer;
+    border:none;
+  }
+  .btn-primary{
+    background:var(--teal-deep);
+    color:#fff;
+    font-size:16px;
+    font-weight:600;
+    padding:16px 34px;
+    border-radius:100px;
+    box-shadow:var(--shadow);
+    transition:transform .18s ease, background .18s ease;
+  }
+  .btn-primary:hover{background:var(--teal); transform:translateY(-1px);}
+  .btn-primary:active{transform:translateY(0px) scale(0.98);}
+  .btn-primary:focus-visible{outline:3px solid var(--mustard); outline-offset:3px;}
+
+  .btn-ghost{
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:10px 16px;
+    border-radius:100px;
+  }
+  .btn-ghost:hover{color:var(--ink);}
+  .btn-ghost:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+
+  .credit{
+    margin-top:auto;
+    padding-top:30px;
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:center;
+    opacity:0.8;
+  }
+
+  /* ---------- quiz ---------- */
+  #screen-quiz{display:none; flex:1; flex-direction:column;}
+  .progress-track{
+    height:6px;
+    background:#E7DFC3;
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:10px;
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--mustard), var(--rose));
+    border-radius:10px;
+    transition:width .35s ease;
+    width:0%;
+  }
+  .q-meta{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:22px;
+  }
+  .q-count{
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .q-category{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:600;
+    font-size:13px;
+    color:var(--rose);
+  }
+  h2.q-label{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(24px,5.5vw,32px);
+    margin:0 0 26px;
+    line-height:1.15;
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .option{
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    text-align:left;
+    background:#fff;
+    border:1.5px solid #EAE1C4;
+    border-radius:16px;
+    padding:16px 18px;
+    font-size:15.5px;
+    line-height:1.5;
+    color:var(--ink);
+    min-height:56px;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .option:hover{border-color:var(--teal); background:#FFFDF6;}
+  .option:active{transform:scale(0.995);}
+  .option:focus-visible{outline:3px solid var(--mustard); outline-offset:2px;}
+  .option.selected{
+    border-color:var(--teal-deep);
+    background:var(--cream-2);
+  }
+  .option .dot{
+    flex:none;
+    width:9px;height:9px;
+    border-radius:50%;
+    margin-top:7px;
+    background:#D9D2B4;
+  }
+  .option.selected .dot{background:var(--teal-deep);}
+
+  .quiz-nav{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:26px;
+  }
+
+  /* ---------- result ---------- */
+  #screen-result{display:none; flex:1; flex-direction:column;}
+  .result-hero{
+    border-radius:28px;
+    padding:34px 26px;
+    text-align:center;
+    color:#fff;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .result-hero .eyebrow{
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    opacity:0.85;
+    margin-bottom:6px;
+  }
+  .result-hero h2{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(32px,8vw,46px);
+    margin:0 0 6px;
+    line-height:1.05;
+  }
+  .result-hero .tagline{
+    font-family:'Fraunces', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:17px;
+    opacity:0.95;
+  }
+  .result-icon{
+    width:56px;height:56px;
+    margin:0 auto 14px;
+  }
+
+  .bars{
+    background:#fff;
+    border-radius:20px;
+    padding:22px 22px 8px;
+    margin-bottom:20px;
+    box-shadow:var(--shadow);
+  }
+  .bars h3{
+    font-family:'Fraunces', serif;
+    font-size:15px;
+    font-weight:600;
+    margin:0 0 16px;
+    color:var(--ink-soft);
+    letter-spacing:0.03em;
+  }
+  .bar-row{margin-bottom:16px;}
+  .bar-row .bar-label{
+    display:flex;
+    justify-content:space-between;
+    font-size:13.5px;
+    font-weight:600;
+    margin-bottom:6px;
+  }
+  .bar-track{
+    height:10px;
+    background:#F0EBD8;
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    border-radius:10px;
+    width:0%;
+    transition:width 1s cubic-bezier(.2,.8,.2,1);
+  }
+  .bar-fill.vata{background:var(--vata);}
+  .bar-fill.pitta{background:var(--pitta);}
+  .bar-fill.kapha{background:var(--kapha);}
+
+  .combo-card{
+    background:var(--cream-2);
+    border:1.5px solid #E6DBAF;
+    border-radius:20px;
+    padding:22px;
+    margin-bottom:20px;
+  }
+  .combo-card .combo-title{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:20px;
+    margin:0 0 10px;
+    color:var(--teal-deep);
+  }
+  .combo-card p{margin:0; line-height:1.6; font-size:15px; color:var(--ink);}
+
+  details.acc{
+    background:#fff;
+    border-radius:16px;
+    margin-bottom:10px;
+    box-shadow:0 4px 14px -8px rgba(43,42,34,0.15);
+    overflow:hidden;
+  }
+  details.acc summary{
+    cursor:pointer;
+    list-style:none;
+    padding:16px 18px;
+    font-weight:600;
+    font-size:15px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  details.acc summary::-webkit-details-marker{display:none;}
+  details.acc summary .chev{
+    transition:transform .2s ease;
+    flex:none;
+    color:var(--ink-soft);
+  }
+  details.acc[open] summary .chev{transform:rotate(180deg);}
+  details.acc .acc-body{
+    padding:0 18px 18px;
+    font-size:14.5px;
+    line-height:1.65;
+    color:var(--ink-soft);
+  }
+  details.acc summary:focus-visible{outline:2px solid var(--teal); outline-offset:-2px;}
+
+  .result-actions{
+    display:flex;
+    gap:12px;
+    justify-content:center;
+    margin:26px 0 6px;
+    flex-wrap:wrap;
+  }
+  .btn-outline{
+    border:1.5px solid #DCD2A8 !important;
+    background:#fff !important;
+    color:var(--ink) !important;
+    padding:14px 26px !important;
+    border-radius:100px !important;
+    font-weight:600;
+    font-size:15px;
+  }
+  .btn-outline:hover{border-color:var(--teal) !important;}
+  #shareBtn{display:inline-flex; align-items:center;}
+  .share-hint{
+    text-align:center;
+    font-size:13px;
+    color:var(--teal-deep);
+    font-weight:600;
+    min-height:18px;
+    margin:2px 0 0;
+    opacity:0;
+    transition:opacity .25s ease;
+  }
+  .share-hint.show{opacity:1;}
+
+  @media (max-width:480px){
+    .wrap{padding:20px 16px 44px;}
+    .option{padding:14px 15px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M20 34C20 34 8 27 8 17.5C8 12 12 8 16 8C18 8 19.5 9.2 20 11C20.5 9.2 22 8 24 8C28 8 32 12 32 17.5C32 27 20 34 20 34Z" fill="currentColor" opacity="0.9"/>
+      <path d="M20 34C20 34 20 22 20 11" stroke="#FBF6EA" stroke-width="1.3"/>
+    </svg>
+    <div>
+      <span class="name">Kerala Veda</span>
+      <span class="sub">Terapias ayurvédicas</span>
+    </div>
+  </div>
+
+  <!-- LANDING -->
+  <section id="screen-landing">
+    <svg class="hero-icon" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-width="1.4" opacity="0.35"/>
+      <path d="M50 20 C58 30 60 40 50 50 C40 40 42 30 50 20Z" fill="var(--pitta)"/>
+      <path d="M22 55 C34 50 40 56 40 66 C28 68 22 63 22 55Z" fill="var(--vata)"/>
+      <path d="M78 55 C66 50 60 56 60 66 C72 68 78 63 78 55Z" fill="var(--kapha)"/>
+    </svg>
+    <h1 class="title">Qual é o seu<br><em>Dosha?</em></h1>
+    <p class="lede">Na Ayurveda, três energias — Vata, Pitta e Kapha — moldam seu corpo, sua mente e seu jeito de ser. Responda 18 perguntas rápidas sobre você e descubra qual combinação te define.</p>
+
+    <div class="elements-row">
+      <div class="element-chip vata">
+        <svg viewBox="0 0 40 40" fill="none"><path d="M4 14c4-6 12-6 14 0s10 6 14 0M4 22c6-5 14-3 16 2s12 4 16-2M4 30c4-4 10-4 13 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        Vata · ar
+      </div>
+      <div class="element-chip pitta">
+        <svg viewBox="0 0 40 40" fill="none"><path d="M20 4c6 8 10 13 10 19a10 10 0 1 1-20 0c0-3 1.5-5.5 3.5-8-.5 3 1 4.5 2.5 3-1-4 1-9 4-14Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="rgba(196,85,43,0.12)"/></svg>
+        Pitta · fogo
+      </div>
+      <div class="element-chip kapha">
+        <svg viewBox="0 0 40 40" fill="none"><path d="M20 5c7 9 12 15.5 12 21.5A12 12 0 1 1 8 26.5C8 20.5 13 14 20 5Z" stroke="currentColor" stroke-width="2.2" fill="rgba(93,138,87,0.14)"/></svg>
+        Kapha · terra e água
+      </div>
+    </div>
+
+    <div class="name-field">
+      <label for="userName">Seu nome (opcional)</label>
+      <input type="text" id="userName" placeholder="Como podemos te chamar?" autocomplete="given-name">
+    </div>
+
+    <div>
+      <button class="btn-primary" id="startBtn">Começar o teste</button>
+    </div>
+
+    <p class="credit">Teste reproduzido do livro <em>Ayurveda — Cultura de Bem-Viver</em>, de Marcia de Luca e Lúcia Barros.<br>@keralaveda · www.keralaveda.com.br</p>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="screen-quiz">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="q-meta">
+      <span class="q-count" id="qCount">Questão 1 de 18</span>
+      <span class="q-category" id="qCategory"></span>
+    </div>
+    <h2 class="q-label" id="qLabel"></h2>
+    <div class="options" id="qOptions"></div>
+    <div class="quiz-nav">
+      <button class="btn-ghost" id="backBtn">← Voltar</button>
+      <button class="btn-ghost" id="restartFromQuiz">Recomeçar</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="screen-result"></section>
+
+</div>
+
+<script>
+(function(){
+
+  var SHARE_ICON = '<svg viewBox="0 0 20 20" fill="none" style="width:16px;height:16px;vertical-align:-3px;margin-right:4px;" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 6.5a2 2 0 1 0-1.9-2.65L7.8 6.4a2 2 0 1 0 0 3.2l4.8 2.55a2 2 0 1 0 .7-1.3L8.5 8.3a2 2 0 0 0 0-1.6l4.8-2.55c.35.5.9.85 1.5.85 1.1 0 2-.9 2-2Z" fill="currentColor"/></svg>';
+
+  var ICONS = {
+    vata: '<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 14c4-6 12-6 14 0s10 6 14 0M4 22c6-5 14-3 16 2s12 4 16-2M4 30c4-4 10-4 13 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    pitta: '<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 4c6 8 10 13 10 19a10 10 0 1 1-20 0c0-3 1.5-5.5 3.5-8-.5 3 1 4.5 2.5 3-1-4 1-9 4-14Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="rgba(255,255,255,0.18)"/></svg>',
+    kapha: '<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 5c7 9 12 15.5 12 21.5A12 12 0 1 1 8 26.5C8 20.5 13 14 20 5Z" stroke="currentColor" stroke-width="2.2" fill="rgba(255,255,255,0.18)"/></svg>'
+  };
+
+  var QUESTIONS = [
+    {cat:"Seu corpo", label:"Como é a estrutura do seu corpo?", opts:{
+      vata:"Magra, estrutura e músculos finos, articulações pontudas, tendões e veias proeminentes, juntas que estalam",
+      pitta:"Constituição média, bom desenvolvimento muscular, mantém o peso",
+      kapha:"Ossatura grande, estrutura pesada, tendência a ganhar peso"}},
+    {cat:"Sua pele", label:"Como é a sua pele?", opts:{
+      vata:"Seca, áspera ou fina",
+      pitta:"Mista, suave, quente, corada e propensa a irritação",
+      kapha:"Oleosa, macia, aveludada"}},
+    {cat:"Seus cabelos", label:"Como são seus cabelos?", opts:{
+      vata:"Secos, quebradiços ou crespos",
+      pitta:"Lisos e finos, com tendência a ficar brancos precocemente e à calvície",
+      kapha:"Grossos, volumosos e com brilho"}},
+    {cat:"Seus olhos", label:"Como são seus olhos?", opts:{
+      vata:"Castanhos ou pretos, pequenos e nervosos, secos, com cílios ralos",
+      pitta:"Azuis ou verdes, tamanho médio, brilhantes, sensíveis à luz, cílios ralos e oleosos",
+      kapha:"Azuis ou pretos, grandes e marejados, com cílios longos e grossos"}},
+    {cat:"Suas unhas", label:"Como são suas unhas?", opts:{
+      vata:"Quebradiças",
+      pitta:"Cor de rosa e macias",
+      kapha:"Grossas e fortes"}},
+    {cat:"Seu apetite", label:"Como é o seu apetite?", opts:{
+      vata:"Variável",
+      pitta:"Grande",
+      kapha:"Regular"}},
+    {cat:"Sua digestão", label:"Como é a sua digestão?", opts:{
+      vata:"Variável, num dia boa, no outro ruim",
+      pitta:"Excelente, metaboliza qualquer alimento, mas tende a azia e acidez",
+      kapha:"Lenta e difícil"}},
+    {cat:"Sua eliminação", label:"Como funciona sua eliminação?", opts:{
+      vata:"Tendência a prisão de ventre",
+      pitta:"Regular, com tendência a diarreia e fezes moles",
+      kapha:"Regular e lenta"}},
+    {cat:"Sua temperatura corporal", label:"Como é sua temperatura corporal?", opts:{
+      vata:"Fria, não suporta o frio",
+      pitta:"Quente, tem intolerância ao calor",
+      kapha:"Fria, não suporta umidade"}},
+    {cat:"Seu sono", label:"Como você dorme?", opts:{
+      vata:"Leve e irregular, com tendência a insônia",
+      pitta:"Pouco e profundo, dorme e acorda fácil",
+      kapha:"Pesado e prolongado, com dificuldade para acordar"}},
+    {cat:"Seu desejo sexual", label:"Como é seu desejo sexual?", opts:{
+      vata:"Variável",
+      pitta:"Intenso",
+      kapha:"Regular"}},
+    {cat:"Sua mente", label:"Como funciona a sua mente?", opts:{
+      vata:"Ativa, curiosa, sem descanso",
+      pitta:"Inteligente e agressiva",
+      kapha:"Calma, lenta, receptiva"}},
+    {cat:"Sua memória", label:"Como é a sua memória?", opts:{
+      vata:"Aprende rápido e esquece rápido",
+      pitta:"Aprende rápido e demora para esquecer",
+      kapha:"Aprende devagar e não esquece mais"}},
+    {cat:"Seu temperamento", label:"Como é o seu temperamento?", opts:{
+      vata:"Alegre, animado, gosta de mudanças",
+      pitta:"Determinado, luta pelo que quer e tende a impor sua opinião",
+      kapha:"Amoroso, de fácil relacionamento, sempre disposto a ajudar"}},
+    {cat:"Suas qualidades", label:"Quais destas te descrevem melhor?", opts:{
+      vata:"Facilmente adaptável e criativo",
+      pitta:"Corajoso e determinado",
+      kapha:"Estável, calmo e pacífico"}},
+    {cat:"Sob estresse", label:"Sob estresse, você reage com:", opts:{
+      vata:"Ansiedade, preocupação e insegurança",
+      pitta:"Frustração, raiva e impaciência",
+      kapha:"Calma, preguiça, depressão e isolamento"}},
+    {cat:"Sua rotina diária", label:"Como é a sua rotina diária?", opts:{
+      vata:"Variável",
+      pitta:"Precisa",
+      kapha:"Metódica"}},
+    {cat:"Seu bolso", label:"Como você lida com dinheiro?", opts:{
+      vata:"Gasta aleatoriamente",
+      pitta:"Prefere luxo",
+      kapha:"Economiza"}}
+  ];
+
+  var PROFILES = {
+    vata:{
+      name:"Vata", tagline:"ao sabor do vento", color:"var(--vata)",
+      gradient:"linear-gradient(135deg,#4E7FA8,#8AB0CC)",
+      equilibrio:"Pessoas felizes, entusiasmadas, alertas, criativas, ágeis, comunicativas, energéticas e sensíveis. Fazem amigos com facilidade.",
+      desequilibrio:"Cansaço, angústia e ansiedade, insônia, prisão de ventre e gases. Ficam hipersensíveis e inseguras nas decisões, tornando-se contraditórias e instáveis.",
+      estresse:"Preocupa-se e se pergunta: \"O que eu fiz de errado?\"",
+      balanceando:"Estabilidade emocional, amor e quietude são os melhores remédios. Rotinas, ambientes tranquilos, yoga, dança e caminhadas ajudam muito. Vata deve evitar frio, secura e agitação.",
+      amor:"Inconstante e com dificuldade para se comprometer."
+    },
+    pitta:{
+      name:"Pitta", tagline:"pode vir quente que ele está fervendo", color:"var(--pitta)",
+      gradient:"linear-gradient(135deg,#C4552B,#E08A54)",
+      equilibrio:"Determinadas, precisas e com grande capacidade de liderança. Pessoas calorosas que sabem tomar decisões acertadas.",
+      desequilibrio:"Impaciência, frustração e irritação. Comportamento agressivo, intimidador e manipulador, com senso crítico exacerbado e busca pela perfeição que leva à intolerância.",
+      estresse:"Irrita-se e pergunta: \"O que você fez de errado?\"",
+      balanceando:"Usar a energia da raiva de forma construtiva é a maior lição. Descanso, senso de humor, saladas, bebidas frescas e natação ajudam. Pitta deve evitar tudo o que é quente.",
+      amor:"Apaixonados por natureza, precisam cultivar humildade e paciência para unir sexo e coração."
+    },
+    kapha:{
+      name:"Kapha", tagline:"devagar e sempre", color:"var(--kapha)",
+      gradient:"linear-gradient(135deg,#5D8A57,#8FB587)",
+      equilibrio:"Calmas, tranquilas e com bom nível de energia. Pacientes, devotadas, amorosas, leais e protetoras.",
+      desequilibrio:"Preguiça, fadiga e depressão, com dificuldade para expressar sentimentos. Tornam-se letárgicas e resistentes a mudanças, com apego extremo que gera ciúmes e saudosismo.",
+      estresse:"Entristece-se e se pergunta: \"Como eu posso ajudar a resolver isso?\"",
+      balanceando:"Esportes como lutas marciais e musculação, além de massagens vigorosas, revigoram Kapha. Jardinagem e culinária são bons hobbies.",
+      amor:"Responsável pela família e pelo lar, combina força e suavidade nos relacionamentos."
+    }
+  };
+
+  var COMBOS = {
+    "vata-pitta":"Estrutura física frágil e movimentos rápidos de vata, equilibrados pela influência de pitta. São amistosas, falantes e mais decididas que um vata puro, com intelecto mais focado. Têm mais energia, melhor digestão e circulação, toleram melhor o frio e enfrentam problemas com entusiasmo.",
+    "pitta-vata":"Constituição física mediana, porém mais fortes e musculosas que vata-pitta. Rápidas e enérgicas, tão intensas quanto pitta. Têm boa digestão e eliminação, mas podem acumular medo e raiva. Encaram desafios com entusiasmo — às vezes com agressividade.",
+    "pitta-kapha":"Agem de forma intensa como pitta, com a estrutura física sólida de kapha. Corpo adequado à prática de esportes, boa saúde e energia estável. Tendem a julgar, criticar e acumular raiva.",
+    "kapha-pitta":"Excelente musculatura, com maior proporção de gordura e estrutura física maior. Movimentos mais lentos e relaxados que pitta-kapha, mas com grande energia.",
+    "vata-kapha":"Constituição física frágil de vata, sem excesso de movimento. Equilíbrio interior, mas sob estresse podem mostrar a impetuosidade de vata. Ativas quando necessário, ainda que conscientes da tendência à ociosidade. Odeiam o frio e têm digestão lenta e irregular.",
+    "kapha-vata":"Estrutura sólida que se move com menos velocidade que vata. Mais relaxadas, equilibram o entusiasmo exacerbado de vata. Mais atléticas e resistentes, podem ter digestão irregular e sensibilidade ao frio.",
+    "tridosha":"Equilíbrio raro entre os três doshas. Pessoas tridosha tendem a ter vida mais longa, boa saúde e sistema imunológico resistente."
+  };
+
+  var state = {
+    screen:'landing',
+    name:'',
+    qIndex:0,
+    answers:new Array(QUESTIONS.length).fill(null),
+    shuffled:[]
+  };
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t=a[i]; a[i]=a[j]; a[j]=t;
+    }
+    return a;
+  }
+
+  QUESTIONS.forEach(function(q, idx){
+    state.shuffled[idx] = shuffle(['vata','pitta','kapha']);
+  });
+
+  var elLanding = document.getElementById('screen-landing');
+  var elQuiz = document.getElementById('screen-quiz');
+  var elResult = document.getElementById('screen-result');
+
+  document.getElementById('startBtn').addEventListener('click', function(){
+    state.name = document.getElementById('userName').value.trim();
+    state.screen = 'quiz';
+    render();
+    elQuiz.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+
+  document.getElementById('backBtn').addEventListener('click', function(){
+    if(state.qIndex > 0){
+      state.qIndex--;
+      renderQuiz();
+    } else {
+      state.screen = 'landing';
+      render();
+    }
+  });
+
+  document.getElementById('restartFromQuiz').addEventListener('click', resetAll);
+
+  function resetAll(){
+    state.qIndex = 0;
+    state.answers = new Array(QUESTIONS.length).fill(null);
+    state.screen = 'landing';
+    QUESTIONS.forEach(function(q, idx){ state.shuffled[idx] = shuffle(['vata','pitta','kapha']); });
+    render();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function render(){
+    elLanding.style.display = state.screen === 'landing' ? 'flex' : 'none';
+    elQuiz.style.display = state.screen === 'quiz' ? 'flex' : 'none';
+    elResult.style.display = state.screen === 'result' ? 'flex' : 'none';
+    if(state.screen === 'quiz') renderQuiz();
+    if(state.screen === 'result') renderResult();
+  }
+
+  function renderQuiz(){
+    var q = QUESTIONS[state.qIndex];
+    var pct = (state.qIndex / QUESTIONS.length) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('qCount').textContent = 'Questão ' + (state.qIndex+1) + ' de ' + QUESTIONS.length;
+    document.getElementById('qCategory').textContent = q.cat;
+    document.getElementById('qLabel').textContent = q.label;
+
+    var order = state.shuffled[state.qIndex];
+    var current = state.answers[state.qIndex];
+    var optsHtml = order.map(function(doshaKey){
+      var selected = current === doshaKey ? ' selected' : '';
+      return '<button class="option'+selected+'" data-dosha="'+doshaKey+'"><span class="dot"></span><span>'+q.opts[doshaKey]+'</span></button>';
+    }).join('');
+    document.getElementById('qOptions').innerHTML = optsHtml;
+
+    document.getElementById('backBtn').style.visibility = state.qIndex === 0 ? 'hidden' : 'visible';
+
+    Array.prototype.forEach.call(document.querySelectorAll('#qOptions .option'), function(btn){
+      btn.addEventListener('click', function(){
+        var dosha = btn.getAttribute('data-dosha');
+        state.answers[state.qIndex] = dosha;
+        renderQuiz();
+        setTimeout(function(){
+          if(state.qIndex < QUESTIONS.length - 1){
+            state.qIndex++;
+            renderQuiz();
+          } else {
+            state.screen = 'result';
+            render();
+          }
+        }, 320);
+      });
+    });
+  }
+
+  function computeScores(){
+    var scores = {vata:0, pitta:0, kapha:0};
+    state.answers.forEach(function(a){ if(a) scores[a]++; });
+    return scores;
+  }
+
+  function classify(scores){
+    var arr = [
+      {k:'vata', c:scores.vata},
+      {k:'pitta', c:scores.pitta},
+      {k:'kapha', c:scores.kapha}
+    ].sort(function(a,b){ return b.c - a.c; });
+
+    var top = arr[0], second = arr[1], third = arr[2];
+    var gap1 = top.c - second.c;
+    var gap2 = second.c - third.c;
+
+    if(gap1 <= 2 && gap2 <= 2 && third.c >= 4){
+      return {type:'tri', order:arr};
+    }
+    if(gap1 <= 4 && gap2 >= 2){
+      return {type:'bi', dominant:top.k, secondary:second.k, order:arr};
+    }
+    return {type:'mono', dominant:top.k, order:arr};
+  }
+
+  function renderResult(){
+    var scores = computeScores();
+    var total = QUESTIONS.length;
+    var result = classify(scores);
+    var dominant = result.dominant || result.order[0].k;
+    var profile = PROFILES[dominant];
+    var greetingName = state.name ? state.name + ', você' : 'Você';
+
+    var comboHtml = '';
+    if(result.type === 'bi'){
+      var key = result.dominant + '-' + result.secondary;
+      var text = COMBOS[key];
+      var domName = PROFILES[result.dominant].name;
+      var secName = PROFILES[result.secondary].name;
+      comboHtml = '<div class="combo-card"><p class="combo-title">Combinação '+domName+'-'+secName+'</p><p>'+text+'</p></div>';
+    } else if(result.type === 'tri'){
+      comboHtml = '<div class="combo-card"><p class="combo-title">Tridosha · Vata-Pitta-Kapha</p><p>'+COMBOS['tridosha']+'</p></div>';
+    }
+
+    var pv = Math.round((scores.vata/total)*100);
+    var pp = Math.round((scores.pitta/total)*100);
+    var pk = Math.round((scores.kapha/total)*100);
+
+    var headline = result.type === 'tri'
+      ? 'Você é Tridosha'
+      : (result.type === 'bi'
+          ? profile.name + '-' + PROFILES[result.secondary].name
+          : profile.name);
+
+    var html = ''
+      + '<div class="result-hero" style="background:'+profile.gradient+'">'
+      +   '<div class="result-icon">'+ICONS[dominant]+'</div>'
+      +   '<div class="eyebrow">'+greetingName+' é predominantemente</div>'
+      +   '<h2>'+headline+'</h2>'
+      +   '<div class="tagline">'+ (result.type === 'tri' ? 'equilíbrio raro entre os três elementos' : profile.tagline) +'</div>'
+      + '</div>'
+
+      + '<div class="bars">'
+      +   '<h3>Sua proporção de doshas</h3>'
+      +   barRow('Vata', pv, 'vata')
+      +   barRow('Pitta', pp, 'pitta')
+      +   barRow('Kapha', pk, 'kapha')
+      + '</div>'
+
+      + comboHtml
+
+      + accordion('Em equilíbrio', profile.equilibrio, true)
+      + accordion('Em desequilíbrio', profile.desequilibrio, false)
+      + accordion('Reação ao estresse', profile.estresse, false)
+      + accordion('Balanceando '+profile.name, profile.balanceando, false)
+      + accordion('No amor', profile.amor, false)
+
+      + '<div class="result-actions">'
+      +   '<button class="btn-primary" id="shareBtn">'+SHARE_ICON+' Compartilhar resultado</button>'
+      +   '<button class="btn-ghost btn-outline" id="retakeBtn">Refazer o teste</button>'
+      + '</div>'
+      + '<p class="share-hint" id="shareHint" aria-live="polite"></p>'
+      + '<p class="credit">Teste reproduzido do livro <em>Ayurveda — Cultura de Bem-Viver</em>, de Marcia de Luca e Lúcia Barros.<br>@keralaveda · www.keralaveda.com.br</p>';
+
+    elResult.innerHTML = html;
+
+    requestAnimationFrame(function(){
+      var fills = elResult.querySelectorAll('.bar-fill');
+      var pcts = [pv,pp,pk];
+      Array.prototype.forEach.call(fills, function(f, i){
+        setTimeout(function(){ f.style.width = pcts[i] + '%'; }, 80);
+      });
+    });
+
+    document.getElementById('retakeBtn').addEventListener('click', resetAll);
+
+    var shareTitle = 'Qual é o seu Dosha? · Kerala Veda';
+    var shareIntro = state.name ? state.name + ' descobriu' : 'Eu descobri';
+    var shareResultLine = result.type === 'tri'
+      ? shareIntro + ' que é Tridosha — equilíbrio raro entre Vata, Pitta e Kapha!'
+      : shareIntro + ' que é ' + headline + (result.type==='mono' ? ' ('+profile.tagline+')' : '') + '!';
+    var shareBreakdown = 'Vata '+pv+'% · Pitta '+pp+'% · Kapha '+pk+'%';
+    var shareText = shareResultLine + '\n' + shareBreakdown + '\n\nFaça o teste também:';
+    var shareUrl = window.location.href;
+
+    document.getElementById('shareBtn').addEventListener('click', function(){
+      var hint = document.getElementById('shareHint');
+      if(navigator.share){
+        navigator.share({ title: shareTitle, text: shareText, url: shareUrl }).catch(function(){});
+      } else {
+        var fullText = shareText + ' ' + shareUrl;
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(fullText).then(function(){
+            showHint(hint, 'Resultado copiado! Cole onde quiser compartilhar.');
+          }).catch(function(){
+            showHint(hint, 'Não foi possível copiar automaticamente — selecione o texto manualmente.');
+          });
+        } else {
+          showHint(hint, 'Copie o link da página para compartilhar seu resultado.');
+        }
+      }
+    });
+  }
+
+  function showHint(el, msg){
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(function(){ el.classList.remove('show'); }, 4000);
+  }
+
+  function barRow(label, pct, cls){
+    return '<div class="bar-row">'
+      + '<div class="bar-label"><span>'+label+'</span><span>'+pct+'%</span></div>'
+      + '<div class="bar-track"><div class="bar-fill '+cls+'" style="width:0%"></div></div>'
+      + '</div>';
+  }
+
+  function accordion(title, body, open){
+    return '<details class="acc"'+(open?' open':'')+'>'
+      + '<summary>'+title+'<span class="chev">▾</span></summary>'
+      + '<div class="acc-body">'+body+'</div>'
+      + '</details>';
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
