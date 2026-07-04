@@ -16,6 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useConfirm } from "@/components/providers/confirm-provider";
 import { Plus, Pencil, Trash2, Search, Building2, User, FileText, Settings, Phone, Mail, Globe } from "lucide-react";
 import { ImageUpload } from "@/components/ui/image-upload";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
 
 
 interface Project {
@@ -68,6 +70,16 @@ const schema = z.object({
 });
 
 type FormData = z.infer<typeof schema>;
+
+function initials(name: string) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
 
 function ClientDialog({
   client,
@@ -369,10 +381,20 @@ export function ClientsClient({ clients: initial, people }: { clients: Client[];
                 filtered.map((c) => (
                   <tr key={c.id} className="hover:bg-muted/20 transition-all">
                     <td className="px-4 py-3.5">
-                      <Link href={`/dashboard/clients/${c.slug}`} className="hover:underline font-semibold text-foreground">
-                        {c.name}
-                      </Link>
-                      <p className="text-xs text-muted-foreground font-mono mt-0.5">{c.slug}</p>
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-9 w-9 shrink-0">
+                          {c.logoUrl && <AvatarImage src={c.logoUrl} alt={c.name} className="object-cover" />}
+                          <AvatarFallback className="text-xs font-medium bg-primary/10 text-primary">
+                            {initials(c.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <Link href={`/dashboard/clients/${c.slug}`} className="hover:underline font-semibold text-foreground">
+                            {c.name}
+                          </Link>
+                          <p className="text-xs text-muted-foreground font-mono mt-0.5">{c.slug}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-1.5 text-xs">
