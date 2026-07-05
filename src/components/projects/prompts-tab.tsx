@@ -29,10 +29,12 @@ export function PromptsTab({
   projectId,
   prompts: initialPrompts,
   allPrompts: initialAllPrompts,
+  clientId,
 }: {
   projectId: string;
   prompts: Prompt[];
   allPrompts: Prompt[];
+  clientId?: string | null;
 }) {
   const [prompts, setPrompts] = useState(initialPrompts);
   const [allPrompts, setAllPrompts] = useState(initialAllPrompts);
@@ -63,7 +65,8 @@ export function PromptsTab({
   );
 
   async function refresh() {
-    const resAll = await fetch("/api/prompts");
+    const urlAll = clientId ? `/api/prompts?clientId=${clientId}` : "/api/prompts";
+    const resAll = await fetch(urlAll);
     const dataAll = (await resAll.json()) as Prompt[];
     setAllPrompts(dataAll);
 

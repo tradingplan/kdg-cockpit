@@ -118,6 +118,8 @@ async function syncFolder(
     if (entry.isDirectory()) {
       try {
         const isGlobalPromptsFolder = clientSlug === null && entry.name.toLowerCase() === "global-prompts";
+        const isClientPromptsFolder = clientSlug !== null && entry.name.toLowerCase() === "prompts";
+        const childIsPromptsFolder = isPromptsFolder || isGlobalPromptsFolder || isClientPromptsFolder;
         const childIsGlobalPrompts = isGlobalPrompts || isGlobalPromptsFolder;
         
         let childGlobalSubfolder = globalSubfolder;
@@ -135,7 +137,7 @@ async function syncFolder(
         await syncFolder(
           localPath,
           stats,
-          childIsGlobalPrompts,
+          childIsPromptsFolder,
           childClientSlug,
           childIsGlobalPrompts,
           childGlobalSubfolder

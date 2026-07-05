@@ -26,6 +26,7 @@ import {
   MapPin,
   ExternalLink,
   Copy,
+  Check,
   Eye,
   EyeOff,
   ChevronRight,
@@ -36,6 +37,7 @@ import {
   Cloud,
   FolderGit,
   Folder
+
 } from "lucide-react";
 
 type Person = {
@@ -112,7 +114,9 @@ type Prompt = {
   tags: string[];
   model: string | null;
   updatedAt: Date | string;
+  projects?: { id: string; name: string; color: string }[];
 };
+
 
 interface Props {
   client: {
@@ -165,7 +169,9 @@ function getLinkIcon(url: string, label: string) {
 export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const [visibleCreds, setVisibleCreds] = useState<Record<string, boolean>>({});
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
+  const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
   const confirm = useConfirm();
+
   const alert = useAlert();
   const router = useRouter();
 
@@ -309,6 +315,13 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
   };
+
+  const handleCopyPrompt = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedPromptId(id);
+    setTimeout(() => setCopiedPromptId(null), 2000);
+  };
+
 
   return (
     <Tabs defaultValue="info" className="space-y-6">
@@ -701,10 +714,10 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
           <CardContent className="p-6 flex flex-col lg:flex-row gap-6">
             {/* Sidebar list */}
             <div className="w-full lg:w-1/3 space-y-3">
-              <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">Prompts na Pasta</h3>
+              <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider">Prompts dos Projetos</h3>
               <div className="rounded-xl border border-border/50 divide-y divide-border/40 overflow-hidden bg-muted/10 max-h-[50vh] overflow-y-auto">
                 {prompts.length === 0 ? (
-                  <p className="p-6 text-center text-sm text-muted-foreground italic">Nenhum prompt cadastrado na pasta deste cliente no Obsidian.</p>
+                  <p className="p-6 text-center text-sm text-muted-foreground italic">Nenhum prompt vinculado aos projetos deste cliente no banco de dados.</p>
                 ) : (
                   prompts.map((p) => {
                     const isSelected = selectedPrompt?.id === p.id;
@@ -720,6 +733,20 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                           <p className={`text-sm font-medium truncate ${isSelected ? "text-primary font-semibold" : "text-foreground"}`}>
                             {p.title}
                           </p>
+                          {p.projects && p.projects.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {p.projects.map((proj) => (
+                                <Badge
+                                  key={proj.id}
+                                  variant="outline"
+                                  className="text-[9px] px-1 py-0 font-normal shrink-0 border-l-2 bg-background/50"
+                                  style={{ borderLeftColor: proj.color }}
+                                >
+                                  {proj.name}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
                           <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-mono flex-wrap">
                             <Calendar className="h-3 w-3" /> {fmtDate(p.updatedAt)}
                             {p.model && (
@@ -737,24 +764,58 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
               </div>
             </div>
 
+
             {/* Viewer Pane */}
             <div className="flex-1 min-h-[45vh]">
               {selectedPrompt ? (
                 <div className="border border-border/40 rounded-xl p-6 bg-card flex flex-col h-full shadow-xs">
-                  <div className="flex items-center gap-2 border-b border-border/30 pb-4 mb-4">
-                    <BookMarked className="h-5 w-5 text-primary" />
-                    <div>
-                      <h4 className="font-semibold text-foreground text-base">{selectedPrompt.title}</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
-                        Atualizado: {fmtDate(selectedPrompt.updatedAt)}
-                        {selectedPrompt.model && (
-                          <span className="bg-muted px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider">
-                            {selectedPrompt.model}
-                          </span>
-                        )}
-                      </p>
+                  <div className="flex items-center justify-between border-b border-border/30 pb-4 mb-4">
+                    <div className="flex items-center gap-2">
+                      <BookMarked className="h-5 w-5 text-primary" />
+                      <div>
+                        <h4 className="font-semibold text-foreground text-base">{selectedPrompt.title}</h4>
+                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                            Atualizado: {fmtDate(selectedPrompt.updatedAt)}
+                          </p>
+                          {selectedPrompt.model && (
+                            <span className="bg-muted px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider">
+                              {selectedPrompt.model}
+                            </span>
+                          )}
+                          {selectedPrompt.projects && selectedPrompt.projects.map((proj) => (
+                            <Badge
+                              key={proj.id}
+                              className="text-[10px] text-white"
+                              style={{ backgroundColor: proj.color }}
+                            >
+                              {proj.name}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
                     </div>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 h-8 shrink-0"
+                      onClick={() => handleCopyPrompt(selectedPrompt.id, selectedPrompt.body)}
+                    >
+                      {copiedPromptId === selectedPrompt.id ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-green-500" />
+                          <span>Copiado!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copiar</span>
+                        </>
+                      )}
+                    </Button>
                   </div>
+
 
                   <pre className="bg-muted/70 p-3.5 rounded-lg font-mono text-xs overflow-auto whitespace-pre-wrap select-all flex-1 max-h-[45vh]">
                     <code>{selectedPrompt.body}</code>

@@ -53,13 +53,21 @@ Tabela independente de contatos/colaboradores.
 - Busca por nome/email
 - Visualização de quais projetos a pessoa está vinculada
 
-### 5. Prompts (biblioteca global)
-- Título, corpo (markdown suportado, banco é a fonte de leitura), tags (array), modelo-alvo (GPT-4o, Claude, Gemini…)
-- Filtro por projeto (join via `ProjectPrompt`) ou por cliente
-- Busca full-text por título e tags
-- Duplicar prompt → cria cópia desvinculada
-- Vincular/desvincular prompt de um projeto
-- Criar/editar/excluir espelha o `.md` no vault do Obsidian via Google Drive (best-effort, nunca bloqueia o salvamento no banco)
+### 5. Prompts (biblioteca e gestão de templates)
+- **Biblioteca Global vs. Cliente**:
+  - **Prompts Globais**: Prompts salvos em `global-prompts/` no Obsidian ou criados sem cliente vinculados no Cockpit (`isGlobal: true`). Estão disponíveis para vinculação em qualquer projeto de qualquer cliente.
+  - **Prompts de Cliente**: Prompts salvos na subpasta `Prompts/` de um cliente no Obsidian (ex: `vault/<client-slug>/Prompts/`). Ficam associados ao cliente no banco (`clientId: id_do_cliente`, `isGlobal: false`) e só podem ser vinculados a projetos pertencentes a esse mesmo cliente.
+- **Funcionamento de Vínculo (Cópia Independente)**:
+  - Ao vincular um prompt (seja global ou de cliente) a um projeto, o sistema realiza um *upsert* criando uma cópia do prompt no banco de dados com o ID no formato `${promptId}-${projectId}`.
+  - O projeto é então associado a este prompt-cópia através da tabela `ProjectPrompt`.
+  - Isso garante isolamento: edições feitas em um prompt vinculado a um projeto afetam **apenas** aquele projeto, preservando o template original e outros projetos vinculados intactos.
+- **Sincronização com Obsidian**:
+  - O sincronizador de vault (`vault-sync.ts`) lê arquivos `.md` das pastas `global-prompts/` e `<client-slug>/Prompts/` do Obsidian e atualiza a tabela `Prompt` no banco. Se o arquivo for excluído no Obsidian, o prompt correspondente (original/global/do cliente) é limpo do banco (as cópias de projetos permanecem intactas).
+- **Buscas e Ações**:
+  - Filtro e visualização de prompts dos projetos na aba de cada cliente e de cada projeto.
+  - Busca full-text por título, corpo e tags.
+  - Duplicar prompt → cria uma cópia global desvinculada.
+  - Botão de cópia rápida com feedback visual na interface de visualização.
 
 ### 6. Documentos
 - **Documentos (Google Drive)** — link estático para a pasta do vault no Google Drive; sem chamada de API ao vivo, funciona sempre (evita bugs de `invalid_grant` do OAuth em modo "Testing")

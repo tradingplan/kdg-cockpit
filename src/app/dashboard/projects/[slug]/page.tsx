@@ -66,7 +66,12 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   });
 
   const allRawPrompts = await prisma.prompt.findMany({
-    where: { isGlobal: true },
+    where: {
+      OR: [
+        { isGlobal: true },
+        { clientId: project.clientId }
+      ]
+    },
     orderBy: { title: "asc" },
     include: {
       projects: {
@@ -79,15 +84,23 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     },
   });
 
+
   const allPrompts = allRawPrompts.map((p) => ({
     ...p,
     tags: JSON.parse(p.tags) as string[],
     projects: p.projects.map((proj) => proj.project),
   }));
 
-  const prompts = allPrompts.filter((p) =>
-    project.prompts.some((pp) => pp.promptId === p.id)
-  );
+  const prompts = project.prompts.map((pp) => ({
+    id: pp.prompt.id,
+    title: pp.prompt.title,
+    body: pp.prompt.body,
+    tags: JSON.parse(pp.prompt.tags) as string[],
+    model: pp.prompt.model,
+    updatedAt: pp.prompt.updatedAt.toISOString(),
+    projects: pp.prompt.projects.map((proj) => proj.project),
+  }));
+
 
   const events = project.events.map((e) => ({
     ...e,

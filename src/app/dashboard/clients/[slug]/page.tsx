@@ -39,11 +39,33 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
 
   const [dbPrompts, people] = await Promise.all([
     prisma.prompt.findMany({
-      where: { OR: [{ clientId: client.id }, { projects: { some: { project: { clientId: client.id } } } }] },
+      where: {
+        projects: {
+          some: {
+            project: {
+              clientId: client.id,
+            },
+          },
+        },
+      },
+      include: {
+        projects: {
+          include: {
+            project: {
+              select: {
+                id: true,
+                name: true,
+                color: true,
+              },
+            },
+          },
+        },
+      },
       orderBy: { updatedAt: "desc" },
     }),
     prisma.person.findMany({ orderBy: { name: "asc" } }),
   ]);
+
 
   // Decrypt passwords of all aggregated credentials
   const decryptedProjects = client.projects.map((proj) => ({
@@ -83,10 +105,19 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
   };
 
   const prompts = dbPrompts.map((p) => ({
-    ...p,
+    id: p.id,
+    title: p.title,
+    body: p.body,
     tags: JSON.parse(p.tags) as string[],
+    model: p.model,
     updatedAt: p.updatedAt.toISOString(),
+    projects: p.projects.map((pp) => ({
+      id: pp.project.id,
+      name: pp.project.name,
+      color: pp.project.color,
+    })),
   }));
+
 
   const vaultFolderId = process.env.GOOGLE_DRIVE_VAULT_FOLDER_ID;
   const driveLink = vaultFolderId ? `https://drive.google.com/drive/folders/${vaultFolderId}` : null;

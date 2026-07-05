@@ -25,9 +25,19 @@ const projectSelect = {
   select: { id: true, name: true, color: true, clientRef: { select: { slug: true } } },
 };
 
-export async function GET() {
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const clientId = searchParams.get("clientId");
+
   const dbPrompts = await prisma.prompt.findMany({
-    where: { isGlobal: true },
+    where: clientId
+      ? {
+          OR: [
+            { isGlobal: true },
+            { clientId }
+          ]
+        }
+      : { isGlobal: true },
     orderBy: { updatedAt: "desc" },
     include: {
       client: { select: { slug: true } },

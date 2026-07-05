@@ -26,6 +26,7 @@ type Project = {
   paymentDay: number | null;
   hourlyRate: number | null;
   gcalId: string | null;
+  clientId: string;
 };
 type PromptProject = { id: string; name: string; color: string };
 type Prompt = { id: string; title: string; body: string; tags: string[]; model: string | null; updatedAt: Date | string; projects: PromptProject[] };
@@ -170,7 +171,7 @@ export function ProjectTabs({ project, credentials, links, members, people, prom
       </TabsContent>
 
       <TabsContent value="prompts" className="mt-4">
-        <PromptsTab projectId={project.id} prompts={prompts} allPrompts={allPrompts} />
+        <PromptsTab projectId={project.id} prompts={prompts} allPrompts={allPrompts} clientId={project.clientId} />
       </TabsContent>
 
       <TabsContent value="calendar" className="mt-4">
