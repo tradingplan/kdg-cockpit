@@ -747,14 +747,13 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                               ))}
                             </div>
                           )}
-                          <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-mono flex-wrap">
-                            <Calendar className="h-3 w-3" /> {fmtDate(p.updatedAt)}
-                            {p.model && (
+                          {p.model && (
+                            <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-mono flex-wrap">
                               <span className="bg-muted px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wider">
                                 {p.model}
                               </span>
-                            )}
-                          </p>
+                            </p>
+                          )}
                         </div>
                         <ChevronRight className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : "text-muted-foreground/60"}`} />
                       </button>
