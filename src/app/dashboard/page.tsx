@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { prisma } from "@/lib/db";
 
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FolderKanban, Users, BookMarked, CreditCard, Clock, Coins, Wallet } from "lucide-react";
@@ -9,6 +10,7 @@ import { OverviewFlowchart } from "@/components/overview-flowchart";
 
 type RecentProject = {
   id: string;
+  slug: string;
   name: string;
   color: string;
   paymentFreq: string | null;
@@ -144,7 +146,11 @@ export default async function DashboardPage() {
               <p className="text-sm text-muted-foreground">Nenhum projeto ainda.</p>
             )}
             {recentProjects.map((p: RecentProject) => (
-              <div key={p.id} className="flex items-center justify-between">
+              <Link
+                key={p.id}
+                href={`/dashboard/projects/${p.slug}`}
+                className="flex items-center justify-between rounded-md -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors"
+              >
                 <div className="flex items-center gap-2">
                   <span
                     className="w-2.5 h-2.5 rounded-full"
@@ -153,7 +159,7 @@ export default async function DashboardPage() {
                   <span className="text-sm font-medium">{p.name}</span>
                 </div>
                 <Badge variant="secondary">{p.paymentFreq ?? "—"}</Badge>
-              </div>
+              </Link>
             ))}
           </CardContent>
         </Card>
