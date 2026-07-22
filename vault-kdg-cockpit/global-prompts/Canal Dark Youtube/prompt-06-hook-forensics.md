@@ -1,0 +1,3 @@
+# Prompt 6: Análise Forense do Hook (Primeiros 60 Segundos)
+
+Take the opening 60 seconds of the video or transcript provided and perform a forensic deconstruction of exactly how the hook was engineered. Identify the precise second-by-second sequence — the pattern interrupt used to stop the scroll, the core promise planted, the tension mechanism deployed to prevent immediate drop-off, and the visual or audio elements reinforcing retention. Classify the hook type being used and explain why it works psychologically on this specific audience. Then extract a replicable hook formula from this single example — written as a structural template with guidance on how to adapt it across five different video concepts in the same niche without replicating the original.
