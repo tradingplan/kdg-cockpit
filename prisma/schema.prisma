@@ -143,14 +143,17 @@ model Credential {
 // ─── Links ───────────────────────────────────────────────────────────────────
 
 model ProjectLink {
-  id        String   @id @default(cuid())
-  projectId String
-  label     String
-  url       String
-  icon      String?
-  category  String   @default("other")
-  createdAt DateTime @default(now())
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  projectId   String
+  label       String
+  url         String
+  icon        String?
+  category    String   @default("other")
+  description String?
+  tags        String   @default("[]") // JSON string array of tags
+  screenshot  String?
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 // ─── Prompts ─────────────────────────────────────────────────────────────────
@@ -261,13 +264,16 @@ model ClientRepresentative {
 }
 
 model ClientLink {
-  id        String   @id @default(cuid())
-  clientId  String
-  label     String
-  url       String
-  category  String   @default("cloud") // "cloud" | "repository" | "other"
-  createdAt DateTime @default(now())
-  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  clientId    String
+  label       String
+  url         String
+  category    String   @default("cloud") // "cloud" | "repository" | "other"
+  description String?
+  tags        String   @default("[]") // JSON string array of tags
+  screenshot  String?
+  createdAt   DateTime @default(now())
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 }
 
 model SystemLink {

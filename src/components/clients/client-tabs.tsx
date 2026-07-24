@@ -12,8 +12,12 @@ import { OpenLinkButton } from "@/components/obsidian/open-link-button";
 import { useConfirm, useAlert } from "@/components/providers/confirm-provider";
 import { CredentialDialog } from "../projects/credentials-tab";
 import { ClientLinkDialog } from "./client-link-dialog";
+import { ProjectLinkDialog } from "../projects/project-link-dialog";
+import { cn } from "@/lib/utils";
 import {
   CreditCard,
+  LayoutGrid,
+  List,
   Link2,
   Users,
   Info,
@@ -70,6 +74,9 @@ type ProjectLink = {
   url: string;
   category: string;
   icon: string | null;
+  description?: string | null;
+  tags?: string[];
+  screenshot?: string | null;
 };
 
 type CalEvent = {
@@ -135,11 +142,26 @@ interface Props {
     representatives: Representative[];
     projects: Project[];
     credentials: Credential[];
-    links: { id: string; label: string; url: string; category: string; createdAt: string | Date }[];
+    links: { id: string; label: string; url: string; category: string; description: string | null; tags: string[]; screenshot: string | null; createdAt: string | Date }[];
   };
   prompts: Prompt[];
   driveLink: string | null;
   people: { id: string; name: string }[];
+}
+
+const LINK_GRADIENTS = [
+  "from-indigo-500 via-purple-500 to-pink-500",
+  "from-blue-600 via-cyan-500 to-teal-400",
+  "from-emerald-400 to-teal-600",
+  "from-orange-400 to-rose-500",
+  "from-fuchsia-600 to-pink-500",
+  "from-violet-600 to-indigo-700",
+  "from-rose-400 via-fuchsia-500 to-indigo-500",
+];
+
+function linkGradient(label: string) {
+  const idx = label.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return LINK_GRADIENTS[idx % LINK_GRADIENTS.length];
 }
 
 function fmtDate(d: Date | string) {
@@ -167,6 +189,15 @@ function getLinkIcon(url: string, label: string) {
   return Link2;
 }
 
+const PROJECT_CATEGORIES: Record<string, string> = {
+  admin: "Admin",
+  repo: "Repositório",
+  design: "Design",
+  staging: "Staging",
+  production: "Produção",
+  other: "Outro",
+};
+
 export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const [visibleCreds, setVisibleCreds] = useState<Record<string, boolean>>({});
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
@@ -177,6 +208,31 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const router = useRouter();
 
   const [clientLinks, setClientLinks] = useState<any[]>(client.links || []);
+  const [linksViewMode, setLinksViewMode] = useState<"grid" | "list">("grid");
+  const [projectLinks, setProjectLinks] = useState<any[]>(() =>
+    client.projects.flatMap((p) =>
+      p.links.map((l) => ({
+        ...l,
+        projectName: p.name,
+        projectColor: p.color,
+        projectId: p.id,
+      }))
+    )
+  );
+  const [projectLinksViewMode, setProjectLinksViewMode] = useState<"grid" | "list">("grid");
+
+  useEffect(() => {
+    setProjectLinks(
+      client.projects.flatMap((p) =>
+        p.links.map((l) => ({
+          ...l,
+          projectName: p.name,
+          projectColor: p.color,
+          projectId: p.id,
+        }))
+      )
+    );
+  }, [client.projects]);
 
   const handleLinkSave = (saved: any) => {
     setClientLinks((prev) => {
@@ -205,6 +261,48 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
         throw new Error("Erro ao excluir link");
       }
       setClientLinks(clientLinks.filter((l) => l.id !== linkId));
+    } catch (err: any) {
+      alert({
+        title: "Erro de Exclusão",
+        description: err.message
+      });
+    }
+  };
+
+  const handleProjectLinkSave = (saved: any) => {
+    setProjectLinks((prev) => {
+      const proj = client.projects.find((p) => p.id === saved.projectId);
+      const enhancedSaved = {
+        ...saved,
+        projectName: proj ? proj.name : "",
+        projectColor: proj ? proj.color : "",
+        projectId: saved.projectId,
+      };
+      const exists = prev.some((l) => l.id === saved.id);
+      if (exists) {
+        return prev.map((l) => (l.id === saved.id ? enhancedSaved : l));
+      }
+      return [...prev, enhancedSaved];
+    });
+  };
+
+  const handleDeleteProjectLink = async (projectId: string, linkId: string) => {
+    const ok = await confirm({
+      title: "Excluir Link do Projeto",
+      description: "Tem certeza de que deseja excluir este link do projeto? Esta ação não pode ser desfeita.",
+      confirmText: "Excluir",
+      cancelText: "Cancelar",
+      variant: "destructive"
+    });
+    if (!ok) return;
+    try {
+      const res = await fetch(`/api/projects/${projectId}/links/${linkId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        throw new Error("Erro ao excluir link do projeto");
+      }
+      setProjectLinks((prev) => prev.filter((l) => l.id !== linkId));
     } catch (err: any) {
       alert({
         title: "Erro de Exclusão",
@@ -251,15 +349,6 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
     }))
   );
 
-  // Aggregate Links across all projects
-  const aggregatedLinks = client.projects.flatMap((p) =>
-    p.links.map((l) => ({
-      ...l,
-      projectName: p.name,
-      projectColor: p.color,
-      projectId: p.id,
-    }))
-  );
 
   // Aggregate Calendar events across all projects
   const aggregatedEvents: CalEvent[] = client.projects.flatMap((p) =>
@@ -652,96 +741,287 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
               <h3 className="font-semibold text-lg flex items-center gap-2">
                 <Link2 className="h-5 w-5 text-primary" /> Links Gerais do Cliente
               </h3>
-              <ClientLinkDialog clientId={client.id} onDone={handleLinkSave} />
+              <div className="flex items-center gap-3">
+                <div className="flex items-center border rounded-lg p-0.5 bg-muted/40 shrink-0 h-9">
+                  <button
+                    type="button"
+                    className={cn(
+                      "h-8 w-8 rounded-md flex items-center justify-center transition-all",
+                      linksViewMode === "grid"
+                        ? "bg-background text-foreground shadow-xs border"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    onClick={() => setLinksViewMode("grid")}
+                    title="Visualização em Grelha"
+                  >
+                    <LayoutGrid className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className={cn(
+                      "h-8 w-8 rounded-md flex items-center justify-center transition-all",
+                      linksViewMode === "list"
+                        ? "bg-background text-foreground shadow-xs border"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    onClick={() => setLinksViewMode("list")}
+                    title="Visualização em Lista"
+                  >
+                    <List className="h-4 w-4" />
+                  </button>
+                </div>
+                <ClientLinkDialog clientId={client.id} onDone={handleLinkSave} />
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {clientLinks.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic col-span-full py-4 text-center">Nenhum link geral cadastrado para este cliente.</p>
-              ) : (
-                clientLinks.map((l) => (
-                  <div key={l.id} className="p-4 rounded-xl border border-border/40 bg-card shadow-xs space-y-3 flex flex-col justify-between hover:border-border/80 transition-all">
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-start gap-2">
-                        <p className="font-semibold text-foreground text-sm truncate" title={l.label}>{l.label}</p>
-                        <div className="flex gap-1 shrink-0">
+            {clientLinks.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic py-4 text-center">Nenhum link geral cadastrado para este cliente.</p>
+            ) : linksViewMode === "grid" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {clientLinks.map((l) => {
+                  const gradient = linkGradient(l.label);
+                  const firstLetter = l.label.charAt(0).toUpperCase();
+                  return (
+                    <div key={l.id} className="group flex flex-col rounded-xl border bg-card overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+                      <div className="relative aspect-video w-full overflow-hidden border-b bg-muted">
+                        {l.screenshot ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={l.screenshot} alt={`Screenshot de ${l.label}`} className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                        ) : (
+                          <div className={`w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center transition-transform duration-500 group-hover:scale-105`}>
+                            <span className="text-6xl font-black text-white/40 select-none drop-shadow-sm">{firstLetter}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 p-4 flex flex-col justify-between space-y-3">
+                        <div className="space-y-1">
+                          <h4 className="font-semibold text-sm truncate group-hover:text-primary transition-colors" title={l.label}>{l.label}</h4>
+                          <p className="text-xs text-muted-foreground line-clamp-2 min-h-8">{l.description || "Nenhuma descrição fornecida."}</p>
+                        </div>
+                        {l.tags && l.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {l.tags.map((tag: string) => (
+                              <Badge key={tag} variant="secondary" className="text-[10px] py-0 px-1.5 font-normal">{tag}</Badge>
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between pt-2 border-t mt-auto">
+                          <span className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+                            {l.category === "cloud" ? "Cloud Drive" : l.category === "repository" ? "Repositório" : "Outro"}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer">
+                              Acessar <ExternalLink className="h-3 w-3 shrink-0" />
+                            </a>
+                            <ClientLinkDialog clientId={client.id} link={l} onDone={handleLinkSave} />
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" onClick={() => handleDeleteLink(l.id)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {clientLinks.map((l) => {
+                  const gradient = linkGradient(l.label);
+                  const firstLetter = l.label.charAt(0).toUpperCase();
+                  return (
+                    <div key={l.id} className="group flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3 rounded-xl border bg-card hover:bg-muted/30 transition-all duration-200">
+                      <div className="relative h-14 w-14 rounded-lg overflow-hidden border bg-muted shrink-0">
+                        {l.screenshot ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={l.screenshot} alt={`Screenshot de ${l.label}`} className="object-cover w-full h-full" loading="lazy" />
+                        ) : (
+                          <div className={`w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center`}>
+                            <span className="text-xl font-bold text-white/50 select-none">{firstLetter}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="font-semibold text-sm truncate">{l.label}</h4>
+                          <span className="text-[9px] text-muted-foreground/80 uppercase tracking-wider">
+                            {l.category === "cloud" ? "Cloud Drive" : l.category === "repository" ? "Repositório" : "Outro"}
+                          </span>
+                          {l.tags && l.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {l.tags.map((tag: string) => (
+                                <Badge key={tag} variant="secondary" className="text-[9px] py-0 px-1.5 font-normal">{tag}</Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground line-clamp-1">{l.description || l.url}</p>
+                      </div>
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 shrink-0">
+                        <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer">
+                          Acessar <ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                        <div className="flex gap-1">
                           <ClientLinkDialog clientId={client.id} link={l} onDone={handleLinkSave} />
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                            onClick={() => handleDeleteLink(l.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" onClick={() => handleDeleteLink(l.id)}>
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       </div>
-
-                      <div className="flex items-center justify-between text-xs p-2 rounded-md bg-muted/40 font-mono">
-                        <span className="truncate max-w-[80%]" title={l.url}>{l.url}</span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 text-muted-foreground hover:text-primary cursor-pointer shrink-0"
-                          onClick={() => copyToClipboard(l.url)}
-                        >
-                          <Copy className="h-3 w-3" />
-                        </Button>
-                      </div>
                     </div>
-
-                    <div className="flex items-center justify-between pt-1.5 border-t border-border/20">
-                      <span className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
-                        {l.category === "cloud" ? "Cloud Drive" : l.category === "repository" ? "Repositório" : "Outro"}
-                      </span>
-                      <a
-                        href={l.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        Acessar link <ExternalLink className="h-3 w-3 shrink-0" />
-                      </a>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Links dos Projetos */}
         <Card className="border border-border/50">
           <CardContent className="p-6 space-y-4">
-            <h3 className="font-semibold text-lg flex items-center gap-2">
-              <Link2 className="h-5 w-5 text-primary" /> Links dos Projetos
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {aggregatedLinks.length === 0 ? (
-                <p className="text-sm text-muted-foreground italic col-span-3 py-4 text-center">Nenhum link cadastrado para os projetos deste cliente.</p>
-              ) : (
-                aggregatedLinks.map((l) => (
-                  <a
-                    key={l.id}
-                    href={l.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-4 rounded-xl border border-border/40 hover:border-primary/50 hover:bg-muted/10 transition-all flex flex-col justify-between min-h-24 bg-card shadow-xs group"
+            <div className="flex justify-between items-center gap-4 flex-wrap">
+              <h3 className="font-semibold text-lg flex items-center gap-2">
+                <Link2 className="h-5 w-5 text-primary" /> Links dos Projetos
+              </h3>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center border rounded-lg p-0.5 bg-muted/40 shrink-0 h-9">
+                  <button
+                    type="button"
+                    className={cn(
+                      "h-8 w-8 rounded-md flex items-center justify-center transition-all",
+                      projectLinksViewMode === "grid"
+                        ? "bg-background text-foreground shadow-xs border"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    onClick={() => setProjectLinksViewMode("grid")}
+                    title="Visualização em Grelha"
                   >
-                    <div className="space-y-1">
-                      <div className="flex justify-between items-start gap-1">
-                        <p className="font-semibold text-sm group-hover:text-primary transition-colors text-foreground">{l.label}</p>
-                        <Badge className="text-[9px] font-normal text-white" style={{ background: l.projectColor }}>
-                          {l.projectName}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-muted-foreground font-mono truncate max-w-full">{l.url}</p>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground/80 mt-2 uppercase tracking-wider">{l.category}</p>
-                  </a>
-                ))
-              )}
+                    <LayoutGrid className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className={cn(
+                      "h-8 w-8 rounded-md flex items-center justify-center transition-all",
+                      projectLinksViewMode === "list"
+                        ? "bg-background text-foreground shadow-xs border"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    onClick={() => setProjectLinksViewMode("list")}
+                    title="Visualização em Lista"
+                  >
+                    <List className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
             </div>
+
+            {projectLinks.length === 0 ? (
+              <p className="text-sm text-muted-foreground italic py-4 text-center">Nenhum link cadastrado para os projetos deste cliente.</p>
+            ) : projectLinksViewMode === "grid" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {projectLinks.map((l) => {
+                  const gradient = linkGradient(l.label);
+                  const firstLetter = l.label.charAt(0).toUpperCase();
+                  return (
+                    <div key={l.id} className="group flex flex-col rounded-xl border bg-card overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+                      <div className="relative aspect-video w-full overflow-hidden border-b bg-muted">
+                        {l.screenshot ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={l.screenshot} alt={`Screenshot de ${l.label}`} className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                        ) : (
+                          <div className={`w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center transition-transform duration-500 group-hover:scale-105`}>
+                            <span className="text-6xl font-black text-white/40 select-none drop-shadow-sm">{firstLetter}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 p-4 flex flex-col justify-between space-y-3">
+                        <div className="space-y-1.5">
+                          <div className="flex justify-between items-start gap-2">
+                            <h4 className="font-semibold text-sm truncate group-hover:text-primary transition-colors flex-1" title={l.label}>{l.label}</h4>
+                            <Badge className="text-[9px] font-normal text-white shrink-0" style={{ background: l.projectColor }}>
+                              {l.projectName}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground line-clamp-2 min-h-8">{l.description || "Nenhuma descrição fornecida."}</p>
+                        </div>
+                        {l.tags && l.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {l.tags.map((tag: string) => (
+                              <Badge key={tag} variant="secondary" className="text-[10px] py-0 px-1.5 font-normal">{tag}</Badge>
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between pt-2 border-t mt-auto">
+                          <span className="text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+                            {PROJECT_CATEGORIES[l.category] ?? l.category}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer mr-1">
+                              Acessar <ExternalLink className="h-3 w-3 shrink-0" />
+                            </a>
+                            <ProjectLinkDialog projectId={l.projectId} link={l} onDone={handleProjectLinkSave} />
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" onClick={() => handleDeleteProjectLink(l.projectId, l.id)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {projectLinks.map((l) => {
+                  const gradient = linkGradient(l.label);
+                  const firstLetter = l.label.charAt(0).toUpperCase();
+                  return (
+                    <div key={l.id} className="group flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3 rounded-xl border bg-card hover:bg-muted/30 transition-all duration-200">
+                      <div className="relative h-14 w-14 rounded-lg overflow-hidden border bg-muted shrink-0">
+                        {l.screenshot ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={l.screenshot} alt={`Screenshot de ${l.label}`} className="object-cover w-full h-full" loading="lazy" />
+                        ) : (
+                          <div className={`w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center`}>
+                            <span className="text-xl font-bold text-white/50 select-none">{firstLetter}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="font-semibold text-sm truncate">{l.label}</h4>
+                          <Badge className="text-[9px] font-normal text-white shrink-0" style={{ background: l.projectColor }}>
+                            {l.projectName}
+                          </Badge>
+                          <span className="text-[9px] text-muted-foreground/80 uppercase tracking-wider">
+                            {PROJECT_CATEGORIES[l.category] ?? l.category}
+                          </span>
+                          {l.tags && l.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {l.tags.map((tag: string) => (
+                                <Badge key={tag} variant="secondary" className="text-[9px] py-0 px-1.5 font-normal">{tag}</Badge>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground line-clamp-1">{l.description || l.url}</p>
+                      </div>
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 pt-2 sm:pt-0 shrink-0">
+                        <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer mr-1">
+                          Acessar <ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                        <div className="flex gap-1">
+                          <ProjectLinkDialog projectId={l.projectId} link={l} onDone={handleProjectLinkSave} />
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" onClick={() => handleDeleteProjectLink(l.projectId, l.id)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
       </TabsContent>

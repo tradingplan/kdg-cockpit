@@ -49,6 +49,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   if (!project) notFound();
 
+  const links = project.links.map((l) => ({ ...l, tags: JSON.parse(l.tags) as string[] }));
+
   const people = await prisma.person.findMany({ orderBy: { name: "asc" } });
 
   const credentials = project.credentials.map((c) => {
@@ -161,7 +163,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       <ProjectTabs
         project={project}
         credentials={credentials}
-        links={project.links}
+        links={links}
         members={project.members}
         people={people}
         prompts={prompts}

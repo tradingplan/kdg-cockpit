@@ -13,7 +13,7 @@ import { TimeLogsTab } from "./time-logs-tab";
 type Person = { id: string; name: string; email: string | null; role: string | null };
 type Member = { projectId: string; personId: string; role: string; person: Person };
 type Credential = { id: string; label: string; username: string | null; password: string; url: string | null; notes: string | null };
-type ProjectLink = { id: string; label: string; url: string; category: string; icon: string | null };
+type ProjectLink = { id: string; label: string; url: string; category: string; icon: string | null; description: string | null; tags: string[]; screenshot: string | null };
 type Project = {
   id: string;
   name: string;

@@ -16,12 +16,20 @@ const schema = z.object({
   ),
   category: z.string().default("other"),
   icon: z.string().optional(),
+  description: z.string().optional().nullable(),
+  tags: z.array(z.string()).default([]),
+  screenshot: z.string().optional().nullable(),
 });
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const links = await prisma.projectLink.findMany({ where: { projectId: id }, orderBy: { category: "asc" } });
-  return NextResponse.json(links);
+  return NextResponse.json(
+    links.map((l) => ({
+      ...l,
+      tags: JSON.parse(l.tags) as string[],
+    }))
+  );
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -30,6 +38,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
-  const link = await prisma.projectLink.create({ data: { ...parsed.data, projectId: id } });
-  return NextResponse.json(link, { status: 201 });
+  const { tags, description, screenshot, ...rest } = parsed.data;
+  const link = await prisma.projectLink.create({
+    data: {
+      ...rest,
+      projectId: id,
+      description: description || null,
+      screenshot: screenshot || null,
+      tags: JSON.stringify(tags),
+    },
+  });
+  return NextResponse.json(
+    {
+      ...link,
+      tags: JSON.parse(link.tags) as string[],
+    },
+    { status: 201 }
+  );
 }

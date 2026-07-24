@@ -82,6 +82,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
         password,
       };
     }),
+    links: proj.links.map((l) => ({ ...l, tags: JSON.parse(l.tags) as string[] })),
   }));
 
   // Decrypt passwords of all client-level credentials
@@ -102,6 +103,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
     ...client,
     credentials: decryptedCredentials,
     projects: decryptedProjects,
+    links: client.links.map((l) => ({ ...l, tags: JSON.parse(l.tags) as string[] })),
   };
 
   const prompts = dbPrompts.map((p) => ({

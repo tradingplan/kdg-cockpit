@@ -7,6 +7,9 @@ const linkSchema = z.object({
   label: z.string().min(1),
   url: z.string().url(),
   category: z.enum(["cloud", "repository", "other"]).default("cloud"),
+  description: z.string().optional().nullable(),
+  tags: z.array(z.string()).default([]),
+  screenshot: z.string().optional().nullable(),
 });
 
 export async function POST(
@@ -40,10 +43,16 @@ export async function POST(
         label: parsed.data.label,
         url: parsed.data.url,
         category: parsed.data.category,
+        description: parsed.data.description || null,
+        screenshot: parsed.data.screenshot || null,
+        tags: JSON.stringify(parsed.data.tags),
       },
     });
 
-    return NextResponse.json(newLink, { status: 201 });
+    return NextResponse.json({
+      ...newLink,
+      tags: JSON.parse(newLink.tags) as string[],
+    }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Erro desconhecido";
     return NextResponse.json({ error: message }, { status: 500 });
