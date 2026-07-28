@@ -97,3 +97,39 @@ Duplicar código (fazer cópias físicas do projeto) para sistemas idênticos ge
 
 3. **Deploy Independente:**
    Faça deploy do mesmo repositório em servidores/serviços diferentes (ex: instâncias diferentes na Vercel ou VPS), cada uma com o seu próprio painel de variáveis de ambiente configurado.
+
+---
+
+## 3. Divisão de Papéis dos Agentes (Código vs. Design)
+
+Ao trabalhar com IA (agentes autônomos) nos novos repositórios clonados, é útil segmentar as responsabilidades do agente para garantir que o código de backend (regras de negócio) e o frontend (design/estética) não se misturem e que a IA aja de acordo com o papel desejado.
+
+Você pode fazer isso criando ou alterando o arquivo `AGENTS.md` (ou criando uma pasta `.agents/` e adicionando regras nela) no repositório do projeto.
+
+### Configuração sugerida para o `AGENTS.md`:
+
+No topo do arquivo `AGENTS.md`, defina uma variável de instrução clara para indicar qual perfil está ativo:
+
+```markdown
+# Diretivas do Agente
+
+> [!IMPORTANT]
+> **PERFIL ATIVO:** [Agente de Código/Back-end] OU [Agente de Design/Frontend]
+> (Altere o perfil ativo acima conforme a tarefa que deseja delegar à IA)
+
+---
+
+## Diretivas do Agente de Código (Regras de Negócio & Infraestrutura)
+*Quando o perfil de Código estiver ativo, a IA deve seguir estas regras:*
+1. **Foco Core:** Modelagem de dados (Prisma schemas), rotas de API, segurança (middlewares, NextAuth), validações de dados (Zod) e fluxos assíncronos.
+2. **Estilo e Layout:** Não altere layouts, cores Tailwind ou estruturas visuais a menos que uma alteração lógica de dados exija diretamente.
+3. **Padrões de Código:** Priorize performance de banco de dados, tratamento robusto de erros e prevenção de bugs.
+
+## Diretivas do Agente de Design (Frontend & UX)
+*Quando o perfil de Design estiver ativo, a IA deve seguir estas regras:*
+1. **Foco Core:** Layouts fluidos (Tailwind CSS), usabilidade, consistência visual com a paleta da nova marca, micro-animações, responsividade móvel e acessibilidade.
+2. **Aesthetics:** Siga o guia de estilo visual moderno (gradientes suaves, dark mode se ativado, componentes consistentes do shadcn).
+3. **Banco e APIs:** Não altere estruturas de banco de dados (Prisma), migrações ou lógicas profundas de backend. Se precisar de dados adicionais, solicite ao usuário a criação da rota de API correspondente.
+```
+
+Ao alternar o **PERFIL ATIVO** no topo do seu `AGENTS.md`, o agente lerá essa diretiva no início de cada interação e adotará a postura e restrições corretas.
