@@ -16,6 +16,7 @@ type Tool = {
   description: string | null;
   tags: string[];
   screenshot: string | null;
+  createdAt?: string | Date;
 };
 
 const GRADIENTS = [
@@ -33,6 +34,7 @@ export function ToolsClient({ tools: initialTools }: { tools: Tool[] }) {
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [sortBy, setSortBy] = useState<"az" | "za" | "recent">("az");
   const confirm = useConfirm();
 
   async function refresh() {
@@ -62,6 +64,17 @@ export function ToolsClient({ tools: initialTools }: { tools: Tool[] }) {
     return matchesSearch && matchesTag;
   });
 
+  const sorted = [...filtered].sort((a, b) => {
+    if (sortBy === "az") return a.name.localeCompare(b.name);
+    if (sortBy === "za") return b.name.localeCompare(a.name);
+    if (sortBy === "recent") {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    }
+    return 0;
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
@@ -81,6 +94,16 @@ export function ToolsClient({ tools: initialTools }: { tools: Tool[] }) {
               className="pl-9 h-9"
             />
           </div>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="h-9 rounded-lg border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+          >
+            <option value="az">Nome (A-Z)</option>
+            <option value="za">Nome (Z-A)</option>
+            <option value="recent">Mais Recentes</option>
+          </select>
 
           {/* View Mode Toggle */}
           <div className="flex items-center border rounded-lg p-0.5 bg-muted/40 shrink-0 h-9">
@@ -143,13 +166,13 @@ export function ToolsClient({ tools: initialTools }: { tools: Tool[] }) {
         )}
       </div>
 
-      {filtered.length === 0 ? (
+          {sorted.length === 0 ? (
         <div className="text-center py-12 border rounded-lg bg-card">
           <p className="text-sm text-muted-foreground">Nenhuma ferramenta encontrada.</p>
         </div>
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filtered.map((t) => {
+          {sorted.map((t) => {
             const gradientIndex = t.name.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
             const gradient = GRADIENTS[gradientIndex % GRADIENTS.length];
             const firstLetter = t.name.charAt(0).toUpperCase();
@@ -234,7 +257,7 @@ export function ToolsClient({ tools: initialTools }: { tools: Tool[] }) {
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((t) => {
+          {sorted.map((t) => {
             const gradientIndex = t.name.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
             const gradient = GRADIENTS[gradientIndex % GRADIENTS.length];
             const firstLetter = t.name.charAt(0).toUpperCase();

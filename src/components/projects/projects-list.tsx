@@ -19,6 +19,7 @@ type Project = {
   paymentFreq: string | null;
   paymentAmt: number | null;
   hourlyRate: number | null;
+  createdAt?: string | Date;
   _count: {
     members: number;
     credentials: number;
@@ -56,6 +57,7 @@ export function ProjectsList({ projects, clients }: Props) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
   const [clientFilter, setClientFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"az" | "za" | "recent">("recent");
   const router = useRouter();
   const confirm = useConfirm();
   const alert = useAlert();
@@ -71,6 +73,17 @@ export function ProjectsList({ projects, clients }: Props) {
   ];
 
   const filtered = clientFilter === "all" ? projects : projects.filter((p) => p.client?.slug === clientFilter);
+
+  const sorted = [...filtered].sort((a, b) => {
+    if (sortBy === "az") return a.name.localeCompare(b.name);
+    if (sortBy === "za") return b.name.localeCompare(a.name);
+    if (sortBy === "recent") {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    }
+    return 0;
+  });
 
   const handleSelectToggle = (id: string) => {
     const newSelected = new Set(selectedIds);
@@ -129,23 +142,38 @@ export function ProjectsList({ projects, clients }: Props) {
 
   return (
     <div className="space-y-3">
-      {/* Client filter */}
-      {clients.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted-foreground">Cliente:</span>
-          {clientOptions.map((c) => (
-            <button
-              key={c.slug}
-              onClick={() => setClientFilter(c.slug)}
-              className={`text-xs px-2 py-1 rounded-full border transition-colors ${
-                clientFilter === c.slug ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"
-              }`}
-            >
-              {c.name} ({c.count})
-            </button>
-          ))}
+      {/* Client filter & Sort select */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        {clients.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Cliente:</span>
+            {clientOptions.map((c) => (
+              <button
+                key={c.slug}
+                onClick={() => setClientFilter(c.slug)}
+                className={`text-xs px-2 py-1 rounded-full border transition-colors ${
+                  clientFilter === c.slug ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-accent"
+                }`}
+              >
+                {c.name} ({c.count})
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs font-medium text-muted-foreground">Ordenar:</span>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="h-8 rounded-lg border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+          >
+            <option value="recent">Mais Recentes</option>
+            <option value="az">Nome (A-Z)</option>
+            <option value="za">Nome (Z-A)</option>
+          </select>
         </div>
-      )}
+      </div>
 
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
@@ -190,10 +218,10 @@ export function ProjectsList({ projects, clients }: Props) {
           <label className="flex items-center cursor-pointer select-none">
             <input
               type="checkbox"
-              checked={filtered.length > 0 && selectedIds.size === filtered.length}
+              checked={sorted.length > 0 && selectedIds.size === sorted.length}
               ref={(el) => {
                 if (el) {
-                  el.indeterminate = selectedIds.size > 0 && selectedIds.size < filtered.length;
+                  el.indeterminate = selectedIds.size > 0 && selectedIds.size < sorted.length;
                 }
               }}
               onChange={handleToggleAll}
@@ -210,7 +238,7 @@ export function ProjectsList({ projects, clients }: Props) {
 
         {/* Rows */}
         <div className="divide-y">
-          {filtered.map((p) => (
+          {sorted.map((p) => (
             <div
               key={p.id}
               onClick={() => router.push(`/dashboard/projects/${p.slug}`)}

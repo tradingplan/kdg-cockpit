@@ -77,6 +77,7 @@ type ProjectLink = {
   description?: string | null;
   tags?: string[];
   screenshot?: string | null;
+  position: number;
 };
 
 type CalEvent = {
@@ -142,7 +143,7 @@ interface Props {
     representatives: Representative[];
     projects: Project[];
     credentials: Credential[];
-    links: { id: string; label: string; url: string; category: string; description: string | null; tags: string[]; screenshot: string | null; createdAt: string | Date }[];
+    links: { id: string; label: string; url: string; category: string; description: string | null; tags: string[]; screenshot: string | null; position: number; createdAt: string | Date }[];
   };
   prompts: Prompt[];
   driveLink: string | null;
@@ -198,6 +199,28 @@ const PROJECT_CATEGORIES: Record<string, string> = {
   other: "Outro",
 };
 
+function sortItems<T extends { label: string; createdAt?: string | Date; position?: number }>(
+  items: T[],
+  sortBy: "custom" | "az" | "za" | "recent"
+): T[] {
+  const list = [...items];
+  if (sortBy === "az") {
+    return list.sort((a, b) => a.label.localeCompare(b.label));
+  }
+  if (sortBy === "za") {
+    return list.sort((a, b) => b.label.localeCompare(a.label));
+  }
+  if (sortBy === "recent") {
+    return list.sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    });
+  }
+  // "custom"
+  return list.sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+}
+
 export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const [visibleCreds, setVisibleCreds] = useState<Record<string, boolean>>({});
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
@@ -209,6 +232,8 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
 
   const [clientLinks, setClientLinks] = useState<any[]>(client.links || []);
   const [linksViewMode, setLinksViewMode] = useState<"grid" | "list">("grid");
+  const [clientLinksSort, setClientLinksSort] = useState<"custom" | "az" | "za" | "recent">("custom");
+
   const [projectLinks, setProjectLinks] = useState<any[]>(() =>
     client.projects.flatMap((p) =>
       p.links.map((l) => ({
@@ -220,6 +245,99 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
     )
   );
   const [projectLinksViewMode, setProjectLinksViewMode] = useState<"grid" | "list">("grid");
+  const [projectLinksSort, setProjectLinksSort] = useState<"custom" | "az" | "za" | "recent">("custom");
+
+  const [draggedLinkId, setDraggedLinkId] = useState<string | null>(null);
+  const [draggedProjectLinkId, setDraggedProjectLinkId] = useState<string | null>(null);
+
+  // Client Links drag handlers
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedLinkId(id);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleDragOver = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    if (!draggedLinkId || draggedLinkId === targetId) return;
+
+    const draggedIdx = clientLinks.findIndex((l) => l.id === draggedLinkId);
+    const targetIdx = clientLinks.findIndex((l) => l.id === targetId);
+
+    if (draggedIdx !== -1 && targetIdx !== -1) {
+      const updated = [...clientLinks];
+      const [removed] = updated.splice(draggedIdx, 1);
+      updated.splice(targetIdx, 0, removed);
+      setClientLinks(updated);
+    }
+  };
+
+  const handleDragEnd = async () => {
+    setDraggedLinkId(null);
+    const linkIds = clientLinks.map((l) => l.id);
+    try {
+      const res = await fetch(`/api/clients/${client.id}/links/reorder`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ linkIds }),
+      });
+      if (!res.ok) throw new Error("Erro ao salvar ordenação dos links");
+    } catch (err: any) {
+      console.error(err);
+      alert({
+        title: "Erro ao Reordenar",
+        description: err.message,
+      });
+    }
+  };
+
+  // Project Links drag handlers
+  const handleProjectDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedProjectLinkId(id);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleProjectDragOver = (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    if (!draggedProjectLinkId || draggedProjectLinkId === targetId) return;
+
+    const draggedIdx = projectLinks.findIndex((l) => l.id === draggedProjectLinkId);
+    const targetIdx = projectLinks.findIndex((l) => l.id === targetId);
+
+    if (draggedIdx !== -1 && targetIdx !== -1) {
+      const updated = [...projectLinks];
+      const [removed] = updated.splice(draggedIdx, 1);
+      updated.splice(targetIdx, 0, removed);
+      setProjectLinks(updated);
+    }
+  };
+
+  const handleProjectDragEnd = async () => {
+    setDraggedProjectLinkId(null);
+    const projectsAffected = Array.from(new Set(projectLinks.map((l) => l.projectId)));
+    
+    try {
+      await Promise.all(
+        projectsAffected.map((projId) => {
+          const projectSpecificLinks = projectLinks.filter((l) => l.projectId === projId);
+          const linkIds = projectSpecificLinks.map((l) => l.id);
+          return fetch(`/api/projects/${projId}/links/reorder`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ linkIds }),
+          });
+        })
+      );
+    } catch (err: any) {
+      console.error(err);
+      alert({
+        title: "Erro ao Reordenar",
+        description: err.message,
+      });
+    }
+  };
+
+  const sortedClientLinks = sortItems(clientLinks, clientLinksSort);
+  const sortedProjectLinks = sortItems(projectLinks, projectLinksSort);
 
   useEffect(() => {
     setProjectLinks(
@@ -742,6 +860,17 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                 <Link2 className="h-5 w-5 text-primary" /> Links Gerais do Cliente
               </h3>
               <div className="flex items-center gap-3">
+                <select
+                  value={clientLinksSort}
+                  onChange={(e) => setClientLinksSort(e.target.value as any)}
+                  className="h-9 rounded-lg border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                >
+                  <option value="custom">Ordenação Manual</option>
+                  <option value="az">Nome (A-Z)</option>
+                  <option value="za">Nome (Z-A)</option>
+                  <option value="recent">Mais Recentes</option>
+                </select>
+
                 <div className="flex items-center border rounded-lg p-0.5 bg-muted/40 shrink-0 h-9">
                   <button
                     type="button"
@@ -774,15 +903,27 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
               </div>
             </div>
 
-            {clientLinks.length === 0 ? (
+            {sortedClientLinks.length === 0 ? (
               <p className="text-sm text-muted-foreground italic py-4 text-center">Nenhum link geral cadastrado para este cliente.</p>
             ) : linksViewMode === "grid" ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {clientLinks.map((l) => {
+                {sortedClientLinks.map((l) => {
                   const gradient = linkGradient(l.label);
                   const firstLetter = l.label.charAt(0).toUpperCase();
                   return (
-                    <div key={l.id} className="group flex flex-col rounded-xl border bg-card overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+                    <div
+                      key={l.id}
+                      draggable={clientLinksSort === "custom"}
+                      onDragStart={(e) => handleDragStart(e, l.id)}
+                      onDragOver={(e) => handleDragOver(e, l.id)}
+                      onDragEnd={handleDragEnd}
+                      className={cn(
+                        "group flex flex-col rounded-xl border bg-card overflow-hidden shadow-xs hover:shadow-md transition-all duration-300",
+                        clientLinksSort === "custom" && "cursor-grab active:cursor-grabbing",
+                        draggedLinkId === l.id && "opacity-50 border-primary",
+                        clientLinksSort === "custom" ? "" : "hover:-translate-y-1"
+                      )}
+                    >
                       <div className="relative aspect-video w-full overflow-hidden border-b bg-muted">
                         {l.screenshot ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -826,11 +967,22 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
               </div>
             ) : (
               <div className="space-y-3">
-                {clientLinks.map((l) => {
+                {sortedClientLinks.map((l) => {
                   const gradient = linkGradient(l.label);
                   const firstLetter = l.label.charAt(0).toUpperCase();
                   return (
-                    <div key={l.id} className="group flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3 rounded-xl border bg-card hover:bg-muted/30 transition-all duration-200">
+                    <div
+                      key={l.id}
+                      draggable={clientLinksSort === "custom"}
+                      onDragStart={(e) => handleDragStart(e, l.id)}
+                      onDragOver={(e) => handleDragOver(e, l.id)}
+                      onDragEnd={handleDragEnd}
+                      className={cn(
+                        "group flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3 rounded-xl border bg-card hover:bg-muted/30 transition-all duration-200",
+                        clientLinksSort === "custom" && "cursor-grab active:cursor-grabbing",
+                        draggedLinkId === l.id && "opacity-50 border-primary"
+                      )}
+                    >
                       <div className="relative h-14 w-14 rounded-lg overflow-hidden border bg-muted shrink-0">
                         {l.screenshot ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -884,6 +1036,17 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                 <Link2 className="h-5 w-5 text-primary" /> Links dos Projetos
               </h3>
               <div className="flex items-center gap-3">
+                <select
+                  value={projectLinksSort}
+                  onChange={(e) => setProjectLinksSort(e.target.value as any)}
+                  className="h-9 rounded-lg border border-input bg-background px-3 py-1 text-xs shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
+                >
+                  <option value="custom">Ordenação Manual</option>
+                  <option value="az">Nome (A-Z)</option>
+                  <option value="za">Nome (Z-A)</option>
+                  <option value="recent">Mais Recentes</option>
+                </select>
+
                 <div className="flex items-center border rounded-lg p-0.5 bg-muted/40 shrink-0 h-9">
                   <button
                     type="button"
@@ -915,15 +1078,27 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
               </div>
             </div>
 
-            {projectLinks.length === 0 ? (
+            {sortedProjectLinks.length === 0 ? (
               <p className="text-sm text-muted-foreground italic py-4 text-center">Nenhum link cadastrado para os projetos deste cliente.</p>
             ) : projectLinksViewMode === "grid" ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {projectLinks.map((l) => {
+                {sortedProjectLinks.map((l) => {
                   const gradient = linkGradient(l.label);
                   const firstLetter = l.label.charAt(0).toUpperCase();
                   return (
-                    <div key={l.id} className="group flex flex-col rounded-xl border bg-card overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+                    <div
+                      key={l.id}
+                      draggable={projectLinksSort === "custom"}
+                      onDragStart={(e) => handleProjectDragStart(e, l.id)}
+                      onDragOver={(e) => handleProjectDragOver(e, l.id)}
+                      onDragEnd={handleProjectDragEnd}
+                      className={cn(
+                        "group flex flex-col rounded-xl border bg-card overflow-hidden shadow-xs hover:shadow-md transition-all duration-300",
+                        projectLinksSort === "custom" && "cursor-grab active:cursor-grabbing",
+                        draggedProjectLinkId === l.id && "opacity-50 border-primary",
+                        projectLinksSort === "custom" ? "" : "hover:-translate-y-1"
+                      )}
+                    >
                       <div className="relative aspect-video w-full overflow-hidden border-b bg-muted">
                         {l.screenshot ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -972,11 +1147,22 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
               </div>
             ) : (
               <div className="space-y-3">
-                {projectLinks.map((l) => {
+                {sortedProjectLinks.map((l) => {
                   const gradient = linkGradient(l.label);
                   const firstLetter = l.label.charAt(0).toUpperCase();
                   return (
-                    <div key={l.id} className="group flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3 rounded-xl border bg-card hover:bg-muted/30 transition-all duration-200">
+                    <div
+                      key={l.id}
+                      draggable={projectLinksSort === "custom"}
+                      onDragStart={(e) => handleProjectDragStart(e, l.id)}
+                      onDragOver={(e) => handleProjectDragOver(e, l.id)}
+                      onDragEnd={handleProjectDragEnd}
+                      className={cn(
+                        "group flex flex-col sm:flex-row items-start sm:items-center gap-4 p-3 rounded-xl border bg-card hover:bg-muted/30 transition-all duration-200",
+                        projectLinksSort === "custom" && "cursor-grab active:cursor-grabbing",
+                        draggedProjectLinkId === l.id && "opacity-50 border-primary"
+                      )}
+                    >
                       <div className="relative h-14 w-14 rounded-lg overflow-hidden border bg-muted shrink-0">
                         {l.screenshot ? (
                           // eslint-disable-next-line @next/next/no-img-element

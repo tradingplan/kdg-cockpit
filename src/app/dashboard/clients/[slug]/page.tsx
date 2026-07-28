@@ -26,12 +26,12 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ s
       projects: {
         include: {
           credentials: { orderBy: { label: "asc" } },
-          links: { orderBy: { category: "asc" } },
+          links: { orderBy: { position: "asc" } },
           events: { orderBy: { scheduledAt: "asc" } },
           payments: { orderBy: { dueDate: "asc" } },
         },
       },
-      links: { orderBy: { createdAt: "asc" } },
+      links: { orderBy: { position: "asc" } },
     },
   });
 

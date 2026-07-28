@@ -23,7 +23,7 @@ const schema = z.object({
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const links = await prisma.projectLink.findMany({ where: { projectId: id }, orderBy: { category: "asc" } });
+  const links = await prisma.projectLink.findMany({ where: { projectId: id }, orderBy: { position: "asc" } });
   return NextResponse.json(
     links.map((l) => ({
       ...l,

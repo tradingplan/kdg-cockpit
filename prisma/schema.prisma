@@ -152,6 +152,7 @@ model ProjectLink {
   description String?
   tags        String   @default("[]") // JSON string array of tags
   screenshot  String?
+  position    Int      @default(0)
   createdAt   DateTime @default(now())
   project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
@@ -272,6 +273,7 @@ model ClientLink {
   description String?
   tags        String   @default("[]") // JSON string array of tags
   screenshot  String?
+  position    Int      @default(0)
   createdAt   DateTime @default(now())
   client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 }
