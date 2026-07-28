@@ -18,6 +18,7 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  HelpCircle,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
@@ -37,9 +38,10 @@ const nav = [
   { href: "/dashboard/payments", label: "Pagamentos", icon: CreditCard },
   { href: "/dashboard/tools", label: "Ferramentas", icon: Wrench },
   { href: "/dashboard/settings", label: "Config", icon: Settings },
+  { href: "/dashboard/ajuda", label: "Ajuda", icon: HelpCircle },
 ];
 
-export function Sidebar({ companyName, hasLocalVault }: { companyName: string; hasLocalVault?: boolean }) {
+export function Sidebar({ companyName, companyLogo, hasLocalVault }: { companyName: string; companyLogo?: string; hasLocalVault?: boolean }) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -75,16 +77,27 @@ export function Sidebar({ companyName, hasLocalVault }: { companyName: string; h
       {/* Header */}
       <div className={cn("py-5 border-b flex items-center justify-between px-4", isCollapsed && "px-2 justify-center")}>
         {!isCollapsed ? (
-          <div className="min-w-0 flex-1 pr-2">
-            <span className="font-semibold text-sm tracking-wide text-primary truncate block" title={companyName}>
-              {companyName}
-            </span>
-            <p className="text-xs text-muted-foreground">Cockpit</p>
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 pr-2">
+            {companyLogo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={companyLogo} alt={companyName} className="h-8 w-8 object-contain rounded-md shrink-0 border bg-white" />
+            ) : null}
+            <div className="min-w-0 flex-1">
+              <span className="font-semibold text-sm tracking-wide text-primary truncate block" title={companyName}>
+                {companyName}
+              </span>
+              <p className="text-xs text-muted-foreground">Cockpit</p>
+            </div>
           </div>
         ) : (
-          <span className="font-bold text-sm text-primary select-none" title={companyName}>
-            {companyName.substring(0, 2).toUpperCase()}
-          </span>
+          companyLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={companyLogo} alt={companyName} className="h-8 w-8 object-contain rounded-md shrink-0 border bg-white" title={companyName} />
+          ) : (
+            <span className="font-bold text-sm text-primary select-none" title={companyName}>
+              {companyName.substring(0, 2).toUpperCase()}
+            </span>
+          )
         )}
         
         {/* Toggle Button */}

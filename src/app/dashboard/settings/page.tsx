@@ -16,12 +16,19 @@ export default async function SettingsPage() {
     : null;
 
   let companyName = "KDG Labs";
+  let companyLogo = "";
   try {
     const companyNameSetting = await prisma.systemSetting.findUnique({
       where: { key: "companyName" },
     });
     if (companyNameSetting?.value) {
       companyName = companyNameSetting.value;
+    }
+    const companyLogoSetting = await prisma.systemSetting.findUnique({
+      where: { key: "companyLogo" },
+    });
+    if (companyLogoSetting?.value) {
+      companyLogo = companyLogoSetting.value;
     }
   } catch (err) {
     console.warn("Error fetching companyName from DB:", err);
@@ -38,7 +45,7 @@ export default async function SettingsPage() {
       <section className="space-y-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Empresa</h2>
         <div className="rounded-lg border p-4">
-          <CompanyNameForm initialValue={companyName} />
+          <CompanyNameForm initialValue={companyName} initialLogo={companyLogo} />
         </div>
       </section>
 
