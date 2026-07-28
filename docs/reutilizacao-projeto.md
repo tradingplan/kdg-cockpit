@@ -102,34 +102,39 @@ Duplicar código (fazer cópias físicas do projeto) para sistemas idênticos ge
 
 ## 3. Divisão de Papéis dos Agentes (Código vs. Design)
 
-Ao trabalhar com IA (agentes autônomos) nos novos repositórios clonados, é útil segmentar as responsabilidades do agente para garantir que o código de backend (regras de negócio) e o frontend (design/estética) não se misturem e que a IA aja de acordo com o papel desejado.
+Ao trabalhar com IA (agentes autônomos) nos novos repositórios clonados, a melhor prática é segmentar as responsabilidades em regras e habilidades específicas, garantindo que alterações visuais e regras de negócio não se cruzem de forma indesejada.
 
-Você pode fazer isso criando ou alterando o arquivo `AGENTS.md` (ou criando uma pasta `.agents/` e adicionando regras nela) no repositório do projeto.
+Esta divisão está implementada de forma nativa criando a pasta `.agents/` na raiz do projeto.
 
-### Configuração sugerida para o `AGENTS.md`:
+### Estrutura de Pastas de Agentes no Projeto:
 
-No topo do arquivo `AGENTS.md`, defina uma variável de instrução clara para indicar qual perfil está ativo:
+```text
+.agents/
+├── AGENTS.md (Regras Gerais sempre ativas para todos os agentes)
+└── skills/
+    ├── code-agent/
+    │   └── SKILL.md (Instruções e escopo do Agente de Código/Back-end)
+    └── design-agent/
+        └── SKILL.md (Instruções e escopo do Agente de Design/Frontend)
+```
 
-```markdown
-# Diretivas do Agente
+### Como funciona cada arquivo:
 
-> [!IMPORTANT]
-> **PERFIL ATIVO:** [Agente de Código/Back-end] OU [Agente de Design/Frontend]
-> (Altere o perfil ativo acima conforme a tarefa que deseja delegar à IA)
+#### 1. `.agents/AGENTS.md`
+Contém as regras globais do workspace, como as diretivas do Next.js e padrões gerais de qualidade.
+
+#### 2. `.agents/skills/code-agent/SKILL.md`
+Contém as diretivas e restrições específicas para lógica, regras de negócio e banco de dados.
+* **Escopo:** Prisma schemas, rotas de API, autenticação, integrações, validações com Zod e `npx tsc --noEmit`.
+* **Restrições:** Proíbe alterações estéticas de cores, layouts ou designs de botões.
+
+#### 3. `.agents/skills/design-agent/SKILL.md`
+Contém as diretivas específicas para UI/UX e design visual.
+* **Escopo:** Estilização com Tailwind CSS, consistência de marca, responsividade perfeitas em mobile/desktop, micro-animações.
+* **Restrições:** Proíbe alterações em esquemas de banco de dados (Prisma), rotas e lógica do backend.
 
 ---
 
-## Diretivas do Agente de Código (Regras de Negócio & Infraestrutura)
-*Quando o perfil de Código estiver ativo, a IA deve seguir estas regras:*
-1. **Foco Core:** Modelagem de dados (Prisma schemas), rotas de API, segurança (middlewares, NextAuth), validações de dados (Zod) e fluxos assíncronos.
-2. **Estilo e Layout:** Não altere layouts, cores Tailwind ou estruturas visuais a menos que uma alteração lógica de dados exija diretamente.
-3. **Padrões de Código:** Priorize performance de banco de dados, tratamento robusto de erros e prevenção de bugs.
+### Como ativar cada Agente no Chat:
+Como os agentes estão configurados como **Habilidades (Skills)** do workspace, você pode ativá-los diretamente em suas interações solicitando que a IA assuma um papel específico (ex: *"Ative o design-agent para melhorar esta listagem"* ou *"Use o code-agent para criar esta nova rota"*). A IA fará a correspondência das palavras e carregará as diretivas corretas de forma dinâmica.
 
-## Diretivas do Agente de Design (Frontend & UX)
-*Quando o perfil de Design estiver ativo, a IA deve seguir estas regras:*
-1. **Foco Core:** Layouts fluidos (Tailwind CSS), usabilidade, consistência visual com a paleta da nova marca, micro-animações, responsividade móvel e acessibilidade.
-2. **Aesthetics:** Siga o guia de estilo visual moderno (gradientes suaves, dark mode se ativado, componentes consistentes do shadcn).
-3. **Banco e APIs:** Não altere estruturas de banco de dados (Prisma), migrações ou lógicas profundas de backend. Se precisar de dados adicionais, solicite ao usuário a criação da rota de API correspondente.
-```
-
-Ao alternar o **PERFIL ATIVO** no topo do seu `AGENTS.md`, o agente lerá essa diretiva no início de cada interação e adotará a postura e restrições corretas.
