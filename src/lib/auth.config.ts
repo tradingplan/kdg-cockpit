@@ -3,7 +3,10 @@ import Google from "next-auth/providers/google";
 
 // Lightweight config used by middleware (edge-compatible, no DB)
 export const authConfig: NextAuthConfig = {
-  session: { strategy: "jwt" },
+  session: {
+    strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 dias
+  },
   providers: [
     Google({
       clientId: process.env.AUTH_GOOGLE_ID,

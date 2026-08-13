@@ -67,6 +67,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               data: {
                 email,
                 name: "Administrador",
+                role: "ADMIN",
               },
             });
           }
@@ -75,7 +76,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             id: user.id,
             email: user.email,
             name: user.name,
-          };
+            role: user.role,
+            clientId: user.clientId,
+          } as any;
         } catch (error) {
           console.error("Error in credentials authorize database operations:", error);
           return null;
@@ -87,12 +90,33 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn({ user }) {
       return user.email === process.env.ALLOWED_EMAIL;
     },
-    jwt({ token, user }) {
-      if (user) token.id = user.id;
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        
+        let role = (user as any).role;
+        let clientId = (user as any).clientId;
+        
+        // Safeguard: Ensure administrator has ADMIN role in DB and session
+        if (user.email === process.env.ALLOWED_EMAIL && role !== "ADMIN") {
+          role = "ADMIN";
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { role: "ADMIN" },
+          });
+        }
+        
+        token.role = role;
+        token.clientId = clientId;
+      }
       return token;
     },
     session({ session, token }) {
-      session.user.id = token.id as string;
+      if (session.user) {
+        session.user.id = token.id as string;
+        (session.user as any).role = token.role;
+        (session.user as any).clientId = token.clientId;
+      }
       return session;
     },
   },

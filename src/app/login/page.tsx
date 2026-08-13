@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { prisma } from "@/lib/db";
 import { PublicFooter } from "@/components/public-footer";
@@ -75,7 +76,45 @@ export default async function LoginPage({ searchParams }: PageProps) {
             </div>
           )}
 
-          {/* Login com Google (Principal) */}
+          {/* Login com E-mail e Senha (Principal) */}
+          <form action={handleCredentialsLogin} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-foreground font-medium">E-mail</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="exemplo@email.com"
+                required
+                className="bg-background text-foreground placeholder:text-muted-foreground/60 focus:border-primary"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-foreground font-medium">Senha</Label>
+              <PasswordInput
+                id="password"
+                name="password"
+                placeholder="••••••••"
+                required
+                className="bg-background text-foreground placeholder:text-muted-foreground/60 focus:border-primary"
+              />
+            </div>
+            <Button type="submit" className="w-full py-5 font-semibold transition-transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer">
+              Entrar com E-mail
+            </Button>
+          </form>
+
+          {/* Divisor */}
+          <div className="relative flex items-center justify-center">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-border" />
+            </div>
+            <span className="relative bg-card px-3 text-xs text-muted-foreground uppercase font-medium tracking-wider">
+              ou
+            </span>
+          </div>
+
+          {/* Login com Google (Secundário) */}
           <form
             action={async () => {
               "use server";
@@ -96,45 +135,6 @@ export default async function LoginPage({ searchParams }: PageProps) {
                 </g>
               </svg>
               Entrar com Google
-            </Button>
-          </form>
-
-          {/* Divisor */}
-          <div className="relative flex items-center justify-center">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-border" />
-            </div>
-            <span className="relative bg-card px-3 text-xs text-muted-foreground uppercase font-medium tracking-wider">
-              ou
-            </span>
-          </div>
-
-          {/* Login com E-mail e Senha (Fallback) */}
-          <form action={handleCredentialsLogin} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-foreground font-medium">E-mail</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="exemplo@email.com"
-                required
-                className="bg-background text-foreground placeholder:text-muted-foreground/60 focus:border-primary"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-foreground font-medium">Senha</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                placeholder="••••••••"
-                required
-                className="bg-background text-foreground placeholder:text-muted-foreground/60 focus:border-primary"
-              />
-            </div>
-            <Button type="submit" className="w-full py-5 font-semibold transition-transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer">
-              Entrar com E-mail
             </Button>
           </form>
         </CardContent>
