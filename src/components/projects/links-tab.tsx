@@ -5,7 +5,7 @@ import { useConfirm } from "@/components/providers/confirm-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ProjectLinkDialog } from "./project-link-dialog";
-import { Trash2, ExternalLink, LayoutGrid, List } from "lucide-react";
+import { Trash2, ExternalLink, LayoutGrid, List, Copy, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ProjectLink = {
@@ -46,7 +46,14 @@ function gradientFor(label: string) {
 export function LinksTab({ projectId, links: initial }: { projectId: string; links: ProjectLink[] }) {
   const [links, setLinks] = useState(initial);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
   const confirm = useConfirm();
+
+  function copy(id: string, text: string) {
+    navigator.clipboard.writeText(text);
+    setCopiedLinkId(id);
+    setTimeout(() => setCopiedLinkId(null), 2000);
+  }
 
   function handleSave(saved: ProjectLink) {
     setLinks((prev) => {
@@ -144,6 +151,19 @@ export function LinksTab({ projectId, links: initial }: { projectId: string; lin
                       >
                         Aceder <ExternalLink className="ml-1 h-3.5 w-3.5" />
                       </a>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-accent"
+                        onClick={() => copy(l.id, l.url)}
+                        title="Copiar Link"
+                      >
+                        {copiedLinkId === l.id ? (
+                          <Check className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                      </Button>
                       <ProjectLinkDialog projectId={projectId} link={l} onDone={handleSave} />
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={() => remove(l.id)}>
                         <Trash2 className="h-4 w-4" />
@@ -196,6 +216,19 @@ export function LinksTab({ projectId, links: initial }: { projectId: string; lin
                     Aceder <ExternalLink className="ml-1 h-3.5 w-3.5" />
                   </a>
                   <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-accent"
+                      onClick={() => copy(l.id, l.url)}
+                      title="Copiar Link"
+                    >
+                      {copiedLinkId === l.id ? (
+                        <Check className="h-4 w-4 text-green-500" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </Button>
                     <ProjectLinkDialog projectId={projectId} link={l} onDone={handleSave} />
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={() => remove(l.id)}>
                       <Trash2 className="h-4 w-4" />

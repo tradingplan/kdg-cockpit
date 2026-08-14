@@ -225,6 +225,7 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
   const [visibleCreds, setVisibleCreds] = useState<Record<string, boolean>>({});
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
   const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
+  const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
   const confirm = useConfirm();
 
   const alert = useAlert();
@@ -497,6 +498,12 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
     navigator.clipboard.writeText(text);
     setCopiedPromptId(id);
     setTimeout(() => setCopiedPromptId(null), 2000);
+  };
+
+  const handleCopyLink = (id: string, url: string) => {
+    navigator.clipboard.writeText(url);
+    setCopiedLinkId(id);
+    setTimeout(() => setCopiedLinkId(null), 2000);
   };
 
 
@@ -954,6 +961,19 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                             <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer">
                               Acessar <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-accent/50 cursor-pointer"
+                              onClick={() => handleCopyLink(l.id, l.url)}
+                              title="Copiar Link"
+                            >
+                              {copiedLinkId === l.id ? (
+                                <Check className="h-3.5 w-3.5 text-green-500" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
                             <ClientLinkDialog clientId={client.id} link={l} onDone={handleLinkSave} />
                             <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" onClick={() => handleDeleteLink(l.id)}>
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1014,6 +1034,19 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                           Acessar <ExternalLink className="h-3 w-3 shrink-0" />
                         </a>
                         <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-accent/50 cursor-pointer"
+                            onClick={() => handleCopyLink(l.id, l.url)}
+                            title="Copiar Link"
+                          >
+                            {copiedLinkId === l.id ? (
+                              <Check className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
+                            )}
+                          </Button>
                           <ClientLinkDialog clientId={client.id} link={l} onDone={handleLinkSave} />
                           <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" onClick={() => handleDeleteLink(l.id)}>
                             <Trash2 className="h-4 w-4" />
@@ -1134,6 +1167,19 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                             <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer mr-1">
                               Acessar <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-accent/50 cursor-pointer"
+                              onClick={() => handleCopyLink(l.id, l.url)}
+                              title="Copiar Link"
+                            >
+                              {copiedLinkId === l.id ? (
+                                <Check className="h-3.5 w-3.5 text-green-500" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </Button>
                             <ProjectLinkDialog projectId={l.projectId} link={l} onDone={handleProjectLinkSave} />
                             <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" onClick={() => handleDeleteProjectLink(l.projectId, l.id)}>
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1197,6 +1243,19 @@ export function ClientTabs({ client, prompts, driveLink, people }: Props) {
                           Acessar <ExternalLink className="h-3 w-3 shrink-0" />
                         </a>
                         <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-accent/50 cursor-pointer"
+                            onClick={() => handleCopyLink(l.id, l.url)}
+                            title="Copiar Link"
+                          >
+                            {copiedLinkId === l.id ? (
+                              <Check className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
+                            )}
+                          </Button>
                           <ProjectLinkDialog projectId={l.projectId} link={l} onDone={handleProjectLinkSave} />
                           <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer" onClick={() => handleDeleteProjectLink(l.projectId, l.id)}>
                             <Trash2 className="h-4 w-4" />

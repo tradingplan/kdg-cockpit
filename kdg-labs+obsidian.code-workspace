@@ -4,7 +4,7 @@
 			"path": "."
 		},
 		{
-			"path": "../../kb_obsidian"
+			"path": "../../../kb_obsidian/kdg-labs-cockpit"
 		}
 	],
 	"settings": {}
