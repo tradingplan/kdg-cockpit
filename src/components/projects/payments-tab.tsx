@@ -2,29 +2,16 @@
 
 import { useState } from "react";
 import { useConfirm } from "@/components/providers/confirm-provider";
-import { useForm, type Resolver } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Check, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
+import { PaymentDialog } from "./payment-dialog";
 
 type Project = { id: string; name: string; color: string; paymentAmt: number | null; paymentFreq: string | null };
 type Payment = {
   id: string; amount: number; currency: string; dueDate: string | Date;
   paidAt: string | Date | null; status: string; notes: string | null;
 };
-
-const schema = z.object({
-  amount: z.number().positive("Valor inválido"),
-  dueDate: z.string().min(1, "Obrigatório"),
-  notes: z.string().optional(),
-});
-type FormData = z.infer<typeof schema>;
 
 const STATUS_LABEL: Record<string, string> = { pending: "Pendente", paid: "Pago", overdue: "Em atraso" };
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -37,69 +24,6 @@ function fmt(date: string | Date) {
   return new Date(date).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function AddPaymentDialog({ project, onDone }: { project: Project; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema) as Resolver<FormData>,
-    defaultValues: {
-      amount: project.paymentAmt ?? undefined,
-    },
-  });
-
-  async function onSubmit(data: FormData) {
-    setLoading(true);
-    const res = await fetch("/api/payments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...data, projectId: project.id, currency: "BRL" }),
-    });
-    setLoading(false);
-    if (res.ok) {
-      setOpen(false);
-      reset();
-      onDone();
-    }
-  }
-
-  return (
-    <>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Plus className="h-4 w-4 mr-1" />Novo Pagamento
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader><DialogTitle>Novo Pagamento</DialogTitle></DialogHeader>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-            <div className="space-y-1">
-              <Label>Projeto</Label>
-              <Input value={project.name} disabled className="bg-muted text-muted-foreground" />
-            </div>
-            <div className="space-y-1">
-              <Label>Valor (R$) *</Label>
-              <Input type="number" step="0.01" {...register("amount", { valueAsNumber: true })} placeholder="0.00" />
-              {errors.amount && <p className="text-xs text-destructive">{errors.amount.message}</p>}
-            </div>
-            <div className="space-y-1">
-              <Label>Data de vencimento *</Label>
-              <Input type="date" {...register("dueDate")} />
-              {errors.dueDate && <p className="text-xs text-destructive">{errors.dueDate.message}</p>}
-            </div>
-            <div className="space-y-1">
-              <Label>Notas</Label>
-              <Textarea {...register("notes")} rows={2} />
-            </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button type="submit" disabled={loading}>{loading ? "A guardar..." : "Guardar"}</Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
-
 export function PaymentsTab({
   projectId,
   payments: initialPayments,
@@ -110,7 +34,13 @@ export function PaymentsTab({
   project: Project;
 }) {
   const [payments, setPayments] = useState(initialPayments);
+  const [prevInitialPayments, setPrevInitialPayments] = useState(initialPayments);
   const confirm = useConfirm();
+
+  if (initialPayments !== prevInitialPayments) {
+    setPrevInitialPayments(initialPayments);
+    setPayments(initialPayments);
+  }
 
   async function refresh() {
     type ApiPayment = Payment & { projectId: string };
@@ -157,7 +87,7 @@ export function PaymentsTab({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Resumo Financeiro</h2>
-        <AddPaymentDialog project={project} onDone={refresh} />
+        <PaymentDialog project={project} onDone={refresh} showMarkAsPaidOption />
       </div>
 
       <div className="grid grid-cols-3 gap-3">

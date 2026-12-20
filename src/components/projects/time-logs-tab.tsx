@@ -1,14 +1,17 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTimer } from "@/components/providers/timer-provider";
 import { useConfirm, useAlert } from "@/components/providers/confirm-provider";
-import { Clock, DollarSign, Plus, Trash2, Play, Square, Check, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Clock, DollarSign, Plus, Trash2, Play, Square, Check, RefreshCw, Coins, FileText, CreditCard } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { PaymentDialog } from "./payment-dialog";
 
 type TimeLog = {
   id: string;
@@ -23,17 +26,33 @@ type TimeLog = {
   updatedAt: string;
 };
 
+type Payment = {
+  id: string;
+  projectId: string;
+  amount: number;
+  currency: string;
+  dueDate: string | Date;
+  paidAt: string | Date | null;
+  status: string;
+  notes: string | null;
+  createdAt: string | Date;
+};
+
 type Props = {
   projectId: string;
+  projectName?: string;
+  projectSlug?: string;
   hourlyRate: number | null;
 };
 
-export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props) {
+export function TimeLogsTab({ projectId, projectName, projectSlug, hourlyRate: initialHourlyRate }: Props) {
+  const router = useRouter();
   const { activeLog, elapsedSeconds, isRunning, start } = useTimer();
   const confirm = useConfirm();
   const alert = useAlert();
 
   const [logs, setLogs] = useState<TimeLog[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const hourlyRate = initialHourlyRate ?? 0;
 
@@ -47,13 +66,22 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
   // Busca inicial e refresh de logs
   const fetchLogs = async () => {
     try {
-      const res = await fetch(`/api/projects/${projectId}/time-logs`);
-      if (res.ok) {
-        const data = await res.json();
+      const [resLogs, resPayments] = await Promise.all([
+        fetch(`/api/projects/${projectId}/time-logs`),
+        fetch(`/api/payments`)
+      ]);
+
+      if (resLogs.ok) {
+        const data = await resLogs.json();
         setLogs(data);
       }
+
+      if (resPayments.ok) {
+        const data = await resPayments.json() as (Payment & { projectId: string })[];
+        setPayments(data.filter((p) => p.projectId === projectId));
+      }
     } catch (error) {
-      console.error("Erro ao buscar logs de tempo:", error);
+      console.error("Erro ao buscar logs de tempo/pagamentos:", error);
     } finally {
       setLoading(false);
     }
@@ -196,13 +224,27 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
   const totalSeconds = finishedLogs.reduce((acc, curr) => acc + (curr.durationSec || 0), 0);
   const totalHours = totalSeconds / 3600;
 
-  const totalPending = finishedLogs
-    .filter((l) => l.status === "pending")
+  const pendingLogs = finishedLogs.filter((l) => l.status === "pending");
+  const pendingSeconds = pendingLogs.reduce((acc, curr) => acc + (curr.durationSec || 0), 0);
+  const pendingHours = pendingSeconds / 3600;
+
+  const totalPendingFromLogs = pendingLogs
     .reduce((acc, curr) => acc + ((curr.durationSec || 0) / 3600) * (curr.hourlyRate || 0), 0);
 
   const totalBilled = finishedLogs
     .filter((l) => l.status === "billed")
     .reduce((acc, curr) => acc + ((curr.durationSec || 0) / 3600) * (curr.hourlyRate || 0), 0);
+
+  // Valor total de pagamentos recebidos (pagos)
+  const totalPaidPayments = payments
+    .filter((p) => p.status === "paid")
+    .reduce((acc, curr) => acc + curr.amount, 0);
+
+  // Valor total trabalhado é a soma das horas trabalhadas + pagamentos recebidos
+  const totalValueWorked = totalPendingFromLogs + totalBilled + totalPaidPayments;
+
+  // A cobrar (em aberto) é o valor das horas pendentes
+  const totalPending = totalPendingFromLogs;
 
   const formatTimerClock = (totalSeconds: number) => {
     const hrs = Math.floor(totalSeconds / 3600);
@@ -218,7 +260,7 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
   return (
     <div className="space-y-6">
       {/* Timer Controls Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border bg-card print:hidden">
         <div className="flex items-center gap-3">
           <Clock className={`h-5 w-5 text-primary ${isThisProjectActive ? "animate-pulse" : ""}`} />
           <div>
@@ -286,7 +328,7 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
 
       {/* Manual log form */}
       {showManualForm && (
-        <form onSubmit={handleManualSubmit} className="p-4 rounded-xl border bg-card space-y-4 animate-in slide-in-from-top-3 duration-200">
+        <form onSubmit={handleManualSubmit} className="p-4 rounded-xl border bg-card space-y-4 animate-in slide-in-from-top-3 duration-200 print:hidden">
           <h4 className="font-semibold text-sm">Lançamento de Tempo Manual</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
@@ -338,7 +380,7 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-4 print:grid-cols-4 gap-4">
         <div className="rounded-xl border bg-card p-4 flex items-center justify-between">
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Horas Trabalhadas</p>
@@ -351,18 +393,58 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
 
         <div className="rounded-xl border bg-card p-4 flex items-center justify-between">
           <div className="space-y-1">
-            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">A Cobrar (Em Aberto)</p>
-            <p className="text-2xl font-bold">R$ {totalPending.toFixed(2)}</p>
+            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider font-semibold">Total Trabalhado</p>
+            <p className="text-2xl font-bold">R$ {totalValueWorked.toFixed(2)}</p>
+            <p className="text-[10px] text-muted-foreground font-normal">Valor de todas as horas</p>
           </div>
-          <div className="p-2 bg-amber-500/10 text-amber-500 rounded-lg">
-            <DollarSign className="h-5 w-5" />
+          <div className="p-2 bg-indigo-500/10 text-indigo-500 rounded-lg">
+            <Coins className="h-5 w-5" />
           </div>
+        </div>
+
+        <div className="rounded-xl border bg-card p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">A Cobrar (Em Aberto)</p>
+              <p className="text-2xl font-bold">R$ {totalPending.toFixed(2)}</p>
+              <p className="text-[10px] text-muted-foreground font-normal">
+                {pendingHours.toFixed(2)}h em aberto ({pendingLogs.length} {pendingLogs.length === 1 ? "sessão" : "sessões"})
+              </p>
+            </div>
+            <div className="p-2 bg-amber-500/10 text-amber-500 rounded-lg">
+              <DollarSign className="h-5 w-5" />
+            </div>
+          </div>
+
+          {totalPending > 0 && (
+            <div className="print:hidden pt-1 border-t">
+              <PaymentDialog
+                project={{ id: projectId, name: projectName || "Projeto" }}
+                defaultAmount={Number(totalPending.toFixed(2))}
+                defaultNotes={`Referente a ${pendingHours.toFixed(2)}h trabalhadas (${pendingLogs.length} ${pendingLogs.length === 1 ? "sessão" : "sessões"} em aberto)`}
+                showMarkAsPaidOption
+                onDone={async () => {
+                  await fetchLogs();
+                  router.refresh();
+                }}
+                trigger={
+                  <Button size="sm" variant="outline" className="w-full h-8 text-xs font-medium">
+                    <CreditCard className="h-3.5 w-3.5 mr-1.5" />
+                    Registrar Pagamento Total
+                  </Button>
+                }
+              />
+            </div>
+          )}
         </div>
 
         <div className="rounded-xl border bg-card p-4 flex items-center justify-between">
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Faturado (Pago)</p>
-            <p className="text-2xl font-bold">R$ {totalBilled.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-500">R$ {totalPaidPayments.toFixed(2)}</p>
+            <p className="text-[10px] text-muted-foreground font-normal">
+              R$ {totalBilled.toFixed(2)} pago em horas
+            </p>
           </div>
           <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-lg">
             <Check className="h-5 w-5" />
@@ -372,11 +454,22 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
 
       {/* Time logs history table */}
       <div className="rounded-xl border bg-card overflow-hidden">
-        <div className="p-4 border-b bg-muted/30 flex justify-between items-center">
+        <div className="p-4 border-b bg-muted/30 flex justify-between items-center gap-2">
           <h3 className="font-semibold text-sm">Histórico de Sessões</h3>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={fetchLogs}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
+          <div className="flex items-center gap-2 print:hidden">
+            {projectSlug && (
+              <Link
+                href={`/dashboard/projects/${projectSlug}/invoice`}
+                className={buttonVariants({ variant: "outline", size: "sm", className: "h-8 text-xs" })}
+              >
+                <FileText className="h-3.5 w-3.5 mr-1.5" />
+                Gerar Fatura (PDF)
+              </Link>
+            )}
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={fetchLogs} title="Atualizar">
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {loading ? (
@@ -397,7 +490,7 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
                   <th className="p-3">Descrição</th>
                   <th className="p-3 text-right">Valor Gerado</th>
                   <th className="p-3 text-center">Status</th>
-                  <th className="p-3 text-right">Ações</th>
+                  <th className="p-3 text-right print:hidden">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -441,7 +534,7 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
                           <button
                             onClick={() => handleToggleStatus(log)}
                             className="focus:outline-none"
-                            title={log.status === "pending" ? "Marcar como Faturado" : "Marcar como Pendente"}
+                            title={log.status === "pending" ? "Marcar como Pago" : "Marcar como Pendente"}
                           >
                             <Badge
                               variant={log.status === "pending" ? "outline" : "default"}
@@ -451,14 +544,14 @@ export function TimeLogsTab({ projectId, hourlyRate: initialHourlyRate }: Props)
                                   : "bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-600/20 dark:text-emerald-500"
                               }`}
                             >
-                              {log.status === "pending" ? "Pendente" : "Faturado"}
+                              {log.status === "pending" ? "Pendente" : "Pago"}
                             </Badge>
                           </button>
                         ) : (
                           "-"
                         )}
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="p-3 text-right print:hidden">
                         <div className="flex justify-end gap-1.5">
                           <Button
                             variant="ghost"

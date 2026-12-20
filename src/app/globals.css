@@ -196,3 +196,65 @@
     @apply font-sans;
   }
 }
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  /* Enforce light theme print colors to prevent dark prints */
+  html, body, :root, .dark {
+    background: white !important;
+    color: black !important;
+    color-scheme: light !important;
+    --background: oklch(1.0000 0 0) !important;
+    --foreground: oklch(0.2151 0.0518 259.4035) !important;
+    --card: oklch(1.0000 0 0) !important;
+    --card-foreground: oklch(0.2151 0.0518 259.4035) !important;
+    --muted: oklch(0.9365 0.0158 266.2758) !important;
+    --muted-foreground: oklch(0.4474 0.0343 261.3244) !important;
+    --border: oklch(0.8690 0.0198 252.8943) !important;
+    --primary: oklch(0.4284 0.1720 259.7023) !important;
+  }
+
+  /* Reset layout structure for print - hide scrollbars, expand content to full size */
+  html, 
+  body, 
+  main,
+  div {
+    overflow: visible !important;
+    height: auto !important;
+    min-height: auto !important;
+  }
+
+  /* Hide sidebar, navigation tabs, buttons, stopwatch, action columns, and dialogs */
+  aside,
+  .print\:hidden,
+  .print-hidden,
+  [role="tablist"],
+  button {
+    display: none !important;
+  }
+
+  /* Main element layout adjustments */
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  /* Page break rules to avoid orphaned content */
+  tr, .card, .rounded-xl {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Ensure background colors/borders are printed if the printer settings allow it */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

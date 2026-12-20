@@ -71,7 +71,7 @@ export function Sidebar({ companyName, companyLogo, hasLocalVault }: { companyNa
 
   return (
     <aside className={cn(
-      "shrink-0 border-r bg-card flex flex-col h-screen sticky top-0 transition-all duration-300",
+      "shrink-0 border-r bg-card flex flex-col h-screen sticky top-0 transition-all duration-300 print:hidden",
       sidebarWidth
     )}>
       {/* Header */}

@@ -43,6 +43,36 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
   // Generate next payment if marked as paid now
   if (data.status === "paid" && existingPayment.status !== "paid") {
+    // Vincular e pagar automaticamente as horas em aberto mais antigas
+    const pendingLogs = await prisma.timeLog.findMany({
+      where: {
+        projectId: existingPayment.projectId,
+        status: "pending",
+        endTime: { not: null },
+      },
+      orderBy: { startTime: "asc" },
+    });
+
+    let remainingPaid = payment.amount;
+    for (const log of pendingLogs) {
+      const logValue = ((log.durationSec || 0) / 3600) * (log.hourlyRate || 0);
+      if (remainingPaid >= logValue - 1.0) {
+        await prisma.timeLog.update({
+          where: { id: log.id },
+          data: { status: "billed" },
+        });
+        remainingPaid -= logValue;
+      } else {
+        if (remainingPaid > 0 && remainingPaid >= logValue * 0.5) {
+          await prisma.timeLog.update({
+            where: { id: log.id },
+            data: { status: "billed" },
+          });
+        }
+        break;
+      }
+    }
+
     const project = existingPayment.project;
     const freq = project.paymentFreq; // 'mensal', 'quinzenal', 'semanal', 'pontual'
     

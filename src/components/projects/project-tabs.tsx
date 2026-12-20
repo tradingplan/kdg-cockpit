@@ -55,7 +55,7 @@ type Props = {
 export function ProjectTabs({ project, credentials, links, members, people, prompts, allPrompts, events, payments }: Props) {
   return (
     <Tabs defaultValue="info">
-      <TabsList>
+      <TabsList className="print:hidden">
         <TabsTrigger value="info"><Info className="h-4 w-4 mr-1" />Info</TabsTrigger>
         <TabsTrigger value="credentials"><Key className="h-4 w-4 mr-1" />Credenciais</TabsTrigger>
         <TabsTrigger value="links"><Link2 className="h-4 w-4 mr-1" />Links</TabsTrigger>
@@ -187,7 +187,12 @@ export function ProjectTabs({ project, credentials, links, members, people, prom
       </TabsContent>
 
       <TabsContent value="time-logs" className="mt-4">
-        <TimeLogsTab projectId={project.id} hourlyRate={project.hourlyRate} />
+        <TimeLogsTab
+          projectId={project.id}
+          projectName={project.name}
+          projectSlug={project.slug}
+          hourlyRate={project.hourlyRate}
+        />
       </TabsContent>
     </Tabs>
   );

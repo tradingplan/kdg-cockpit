@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { ProjectTabs } from "@/components/projects/project-tabs";
 import { ProjectFormDialog } from "@/components/projects/project-form-dialog";
+import { PrintButton } from "@/components/projects/print-button";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Pencil } from "lucide-react";
@@ -137,23 +138,26 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             {STATUS_LABEL[project.status] ?? project.status}
           </Badge>
         </div>
-        <ProjectFormDialog
-          project={{
-            ...project,
-            description: project.description ?? undefined,
-            clientId: project.clientId ?? undefined,
-            paymentFreq: project.paymentFreq ?? undefined,
-            paymentAmt: project.paymentAmt ?? undefined,
-            paymentDay: project.paymentDay ?? undefined,
-            gcalId: project.gcalId ?? undefined,
-            hourlyRate: project.hourlyRate ?? undefined
-          }}
-          trigger={
-            <Button variant="outline" size="sm">
-              <Pencil className="h-4 w-4 mr-1" /> Editar
-            </Button>
-          }
-        />
+        <div className="flex items-center gap-2 print:hidden">
+          <PrintButton />
+          <ProjectFormDialog
+            project={{
+              ...project,
+              description: project.description ?? undefined,
+              clientId: project.clientId ?? undefined,
+              paymentFreq: project.paymentFreq ?? undefined,
+              paymentAmt: project.paymentAmt ?? undefined,
+              paymentDay: project.paymentDay ?? undefined,
+              gcalId: project.gcalId ?? undefined,
+              hourlyRate: project.hourlyRate ?? undefined
+            }}
+            trigger={
+              <Button variant="outline" size="sm">
+                <Pencil className="h-4 w-4 mr-1" /> Editar
+              </Button>
+            }
+          />
+        </div>
       </div>
 
       {project.description && (
